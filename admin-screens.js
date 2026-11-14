@@ -6,6 +6,7 @@ NAVCONF.group.vitrine = 'plus';
 NAVCONF.group.categories = 'plus';
 NAVCONF.group.inscriptions = 'plus';
 import './admin-inscriptions.js';
+import './icons3d.js';
 import { autoClassifyQuiet } from './admin-categories.js';
 import { splitSection, setSplitVars } from './admin-split.js';
 import './admin-vitrine.js';

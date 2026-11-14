@@ -73,7 +73,7 @@ export function renderNav(name) {
   if (!nav) return;
   const active = NAVCONF.group[name] || name;
   nav.hidden = false;
-  nav.innerHTML = NAVCONF.items.map(([k, l, p]) => { const n = NAVCONF.badge(k); return `<a href="#/${k}" class="${k === active ? 'on' : ''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}${n ? `<span class="badge">${n}</span>` : ''}</a>`; }).join('');
+  nav.innerHTML = NAVCONF.items.map(([k, l, p]) => { const n = NAVCONF.badge(k); return `<a href="#/${k}" class="${k === active ? 'on' : ''}">${(window.__icon3d && window.__icon3d(k, l)) || `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}${l}${n ? `<span class="badge">${n}</span>` : ''}</a>`; }).join('');
 }
 
 export async function render(keepScroll = false) {

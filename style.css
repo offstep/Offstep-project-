@@ -338,3 +338,26 @@ select.inp{appearance:auto;padding:0 12px}
 .gated #nav{display:none!important}
 .gated .hdr-s,.gated .hdr-r{visibility:hidden}
 .pg-form{padding-bottom:120px}
+
+/* ===== Résultats photos : la couleur est écrite sur chaque carte ===== */
+.pc-color{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:#F1F3F7;font:500 10px 'JetBrains Mono',monospace;letter-spacing:1.1px;text-transform:uppercase;color:#0A0C14}
+
+/* ===== Icônes en relief (3D) ===== */
+.i3{display:block;width:30px;height:30px;overflow:visible;transition:transform .28s cubic-bezier(.2,.8,.2,1),filter .28s}
+.i3 .f-a{fill:url(#gGrA)}.i3 .f-b{fill:url(#gGrB)}.i3 .f-d{fill:url(#gGrD)}.i3 .f-k{fill:#EEF3FA}
+.i3 .f-g{fill:url(#gGl)}.i3 .f-s{fill:url(#gSh)}.i3 .f-lens{fill:rgba(150,205,255,.3)}
+.i3 .s-a,.i3 .s-b,.i3 .s-d,.i3 .s-g{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.i3 .s-a{stroke:url(#gGrA);stroke-width:5.6}.i3 .s-d{stroke:url(#gGrD);stroke-width:5.6}.i3 .s-b{stroke:url(#gGrB);stroke-width:4.6}.i3 .s-g{stroke:rgba(255,255,255,.85);stroke-width:2.4}
+/* actif : bleu aqua, légèrement soulevé */
+.nav a.on .i3 .f-a{fill:url(#gAqA)}.nav a.on .i3 .f-b{fill:url(#gAqB)}.nav a.on .i3 .f-d{fill:url(#gAqD)}.nav a.on .i3 .f-k{fill:#fff}
+.nav a.on .i3 .s-a{stroke:url(#gAqA)}.nav a.on .i3 .s-d{stroke:url(#gAqD)}.nav a.on .i3 .s-b{stroke:url(#gAqB)}
+.nav a.on .i3{transform:translateY(-3px) scale(1.1);filter:drop-shadow(0 7px 7px rgba(47,114,238,.42))}
+.nav a .i3{width:30px;height:30px}
+/* en-tête noir : argent brillant */
+.hdr .i3{width:30px;height:30px}
+.hdr .i3 .f-a{fill:url(#gSiA)}.hdr .i3 .f-b{fill:url(#gSiB)}.hdr .i3 .f-d{fill:url(#gSiD)}.hdr .i3 .f-k{fill:#12151D}
+.hdr .i3 .s-a{stroke:url(#gSiA)}.hdr .i3 .s-d{stroke:url(#gSiD)}.hdr .i3 .s-b{stroke:url(#gSiB)}
+.hdr .i3 .f-s{fill:none}
+.hdr .ib:active .i3{transform:scale(.92)}
+.i3w{display:flex}
+@media (prefers-reduced-motion:reduce){.i3{transition:none}}
