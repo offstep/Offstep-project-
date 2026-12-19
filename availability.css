@@ -1,0 +1,65 @@
+/* OFFSTEP — catalogue public et consultation des disponibilités */
+#nav:empty{display:none!important}
+.availability-page{max-width:1180px;margin:0 auto;padding:24px 20px 110px;color:#10131b}
+.availability-hero{padding:28px 0 24px}
+.availability-eyebrow,.availability-filter-label,.availability-brand,.availability-ref{font:600 10px 'JetBrains Mono',monospace;letter-spacing:1.5px;text-transform:uppercase;color:#778092}
+.availability-hero h1{font-size:clamp(34px,7vw,66px);line-height:.98;letter-spacing:-2.8px;margin:14px 0 12px;font-weight:700}
+.availability-hero h1 span{color:#7c8494}
+.availability-hero p{max-width:570px;color:#626b7b;font-size:15px;line-height:1.6;margin:0}
+.availability-search-wrap{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid rgba(16,19,27,.1);border-radius:18px;padding:0 16px;min-height:58px;box-shadow:0 12px 30px -24px rgba(16,19,27,.4)}
+.availability-search-wrap>span{font-size:26px;color:#7c8494;line-height:1}
+.availability-search{width:100%;border:0;outline:0;background:transparent;font-size:14px;font-weight:500;font-family:inherit;color:#10131b;min-height:56px}
+.availability-filter-block{margin-top:22px}
+.availability-filter-label{display:block;margin-bottom:10px}
+.availability-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 7px;scrollbar-width:none}
+.availability-chips::-webkit-scrollbar{display:none}
+.availability-chip{flex:none;border:1px solid rgba(16,19,27,.12);border-radius:999px;background:#fff;color:#343b49;padding:10px 15px;min-height:40px;font-size:12px;font-weight:600}
+.availability-chip.active{background:#11151e;color:#fff;border-color:#11151e}
+.availability-results-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:25px 0 12px;font:600 10px 'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;color:#7c8494}
+.availability-results-head span:first-child{color:#171b25}
+.availability-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.availability-card{display:block;min-width:0;overflow:hidden;border-radius:22px;background:#fff;border:1px solid rgba(16,19,27,.07);color:inherit;text-decoration:none;box-shadow:0 15px 35px -30px rgba(16,19,27,.5);transition:transform .18s,box-shadow .18s}
+.availability-card:active{transform:scale(.985)}
+.availability-card-photo{aspect-ratio:4/4.5;background:#f0f1f4;overflow:hidden}
+.availability-card-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.availability-card-info{padding:13px 13px 15px}
+.availability-brand{font-size:9px;letter-spacing:1.2px}
+.availability-card h2{font-size:15px;line-height:1.2;letter-spacing:-.3px;margin:5px 0 9px}
+.availability-stock{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700}
+.availability-dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;flex:none}
+.availability-stock.ok{color:#17834d}
+.availability-stock.low{color:#b7791f}
+.availability-stock.out{color:#b42318}
+.availability-qty{font-size:11px;color:#778092;margin-top:5px;line-height:1.35}
+.availability-empty{padding:24px 18px;border-radius:20px;background:#fff;border:1px solid rgba(16,19,27,.08);color:#697386;font-size:14px;line-height:1.5}
+.availability-footnote{margin-top:20px;color:#8991a0;font-size:11px;line-height:1.5}
+.availability-no-photo{height:100%;min-height:100px;display:grid;place-items:center;background:linear-gradient(135deg,#e7e9ee,#f7f8fa);color:#9aa1ad;font:700 13px 'Space Grotesk',sans-serif;letter-spacing:2px}
+.availability-back{display:inline-flex;align-items:center;min-height:42px;color:#5d6675;text-decoration:none;font-size:13px;font-weight:600;margin-bottom:16px}
+.availability-detail-gallery{margin:0 -20px 22px}
+.availability-main-photo{aspect-ratio:1/1;max-height:620px;overflow:hidden;background:#eef0f4}
+.availability-main-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.availability-thumbs{display:flex;gap:9px;overflow-x:auto;padding:12px 20px 4px;scrollbar-width:none}
+.availability-thumb{flex:0 0 66px;width:66px;height:66px;padding:0;overflow:hidden;border:2px solid transparent;border-radius:14px;background:#eef0f4}
+.availability-thumb.active{border-color:#151923}
+.availability-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.availability-detail-title{margin-bottom:18px}
+.availability-detail-title h1{font-size:clamp(28px,6vw,44px);line-height:1.04;letter-spacing:-1.6px;margin:7px 0}
+.availability-ref{font-size:9px}
+.availability-total-card{padding:18px;border-radius:22px;background:#fff;border:1px solid rgba(16,19,27,.08);box-shadow:0 18px 38px -32px rgba(16,19,27,.5)}
+.availability-total-card>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.availability-total-card>div .availability-filter-label{margin:0}
+.availability-total-card>b{display:block;font-size:21px;letter-spacing:-.6px;margin-top:13px}
+.availability-total-card>small{display:block;color:#818a99;font-size:11px;margin-top:4px}
+.availability-description{font-size:14px;line-height:1.65;color:#626b7b;margin:18px 0}
+.availability-variants-head{margin:28px 0 14px}
+.availability-variants-head h2{font-size:21px;letter-spacing:-.6px;margin:0}
+.availability-variants-head p{font-size:12px;color:#7c8494;margin:5px 0 0}
+.availability-color-group{margin-top:12px;padding:16px;border-radius:20px;background:#fff;border:1px solid rgba(16,19,27,.08)}
+.availability-color-group h3{font-size:14px;margin:0 0 12px}
+.availability-size-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.availability-size-row{display:grid;grid-template-columns:34px 1fr;gap:3px 8px;align-items:center;padding:10px;border-radius:13px;background:#f6f7f9}
+.availability-size-row>strong{grid-row:span 2;font-size:17px}
+.availability-size-row .availability-stock{font-size:10px}
+.availability-size-row small{font-size:9px;color:#8a92a0}
+@media(min-width:700px){.availability-page{padding:38px 32px 90px}.availability-hero{padding:42px 0 30px}.availability-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.availability-card-info{padding:16px}.availability-card h2{font-size:17px}.availability-detail-gallery{margin:0 0 24px;display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px}.availability-main-photo{aspect-ratio:1.1;max-height:600px;border-radius:24px}.availability-thumbs{display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:0}.availability-thumb{width:100%;height:auto;aspect-ratio:1}.availability-size-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1020px){.availability-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
