@@ -1,6 +1,5 @@
-importScripts('./push-sw.js'); // notifications push (lot H) : push-sw.js doit être envoyé avec ce fichier
-// Service worker minimal : réseau d'abord, copie de secours si hors ligne
-const CACHE = 'offstep-v1';
+importScripts('./push-sw.js'); // Notifications push (si activées)
+const CACHE = 'offstep-public-v2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
