@@ -178,7 +178,7 @@ handlers.cancelAdmin = (el) => once('o', async () => {
   toast(`Annulée. Remboursement : ${fcfa(r.refund)} · crédit client : ${fcfa(r.credit)}`); render(true);
 });
 
-// ───────── Stocks
+// ───────── Stocks · gestionnaire d'inventaire
 routes.stocks = async () => {
   const [bs, ms, vs, st] = await Promise.all([
     boutiquesList(),
@@ -187,17 +187,85 @@ routes.stocks = async () => {
     sb.from('stock').select('*').then(must),
   ]);
   const q = (S.sq || '').trim().toLowerCase();
-  const qty = (v, b) => ((st.find((s) => s.variant_id === v && s.boutique_id === b) || {}).qty) || 0;
+  const selectedStore = S.stockBoutique || 'all';
+  const filter = S.stockFilter || 'all';
+  const qty = (v, b) => Number((st.find((s) => s.variant_id === v && s.boutique_id === b) || {}).qty || 0);
+  const totalFor = (v) => bs.reduce((sum, b) => sum + qty(v.id, b.id), 0);
+  const allVariants = vs.filter((v) => {
+    const model = ms.find((m) => m.id === v.model_id);
+    if (!model || (q && !model.name.toLowerCase().includes(q) && !v.color.toLowerCase().includes(q) && !String(v.size).includes(q))) return false;
+    const n = selectedStore === 'all' ? totalFor(v) : qty(v.id, Number(selectedStore));
+    if (filter === 'available') return n > 0;
+    if (filter === 'empty') return n <= 0;
+    if (filter === 'low') return n > 0 && n <= 2;
+    return true;
+  });
+  const groups = ms.map((m) => ({ m, rows: allVariants.filter((v) => v.model_id === m.id) })).filter((g) => g.rows.length);
+  const units = vs.reduce((sum, v) => sum + totalFor(v), 0);
+  const empty = vs.filter((v) => totalFor(v) <= 0).length;
+  const low = vs.filter((v) => totalFor(v) > 0 && totalFor(v) <= 2).length;
   const short = (n) => n.replace('Ancien ', '').replace('PK3 — ', '');
-  const groups = ms.filter((m) => !q || m.name.toLowerCase().includes(q)).map((m) => ({ m, rows: vs.filter((v) => v.model_id === m.id) })).filter((g) => g.rows.length);
-  return `<div class="pad">${title('Stocks', 'Quantités exactes · en direct')}
-    <input class="inp" type="search" placeholder="Rechercher un modèle…" aria-label="Rechercher" value="${esc(S.sq || '')}" data-input-act="stockSearch" style="margin-top:14px">
-    ${groups.map(({ m, rows }) => `<div class="glass" style="padding:14px 12px 8px;margin-top:12px"><div style="font-size:15px;font-weight:600;padding:0 6px 8px">${esc(m.name)}</div>
-      <div style="display:grid;grid-template-columns:1.3fr repeat(${bs.length},1fr) 44px;gap:4px;align-items:center;padding:0 2px"><span class="mono" style="font-size:9px">Variante</span>${bs.map((b) => `<span class="mono" style="font-size:9px;text-align:center">${esc(short(b.name))}</span>`).join('')}<span class="mono" style="font-size:9px;text-align:center">Rempl.</span>
-      ${rows.map((v) => `<span style="font-size:13px;font-weight:600">${esc(v.color)} · ${v.size}</span>${bs.map((b) => { const n = qty(v.id, b.id); return `<button class="chip" style="height:40px;padding:0;border-radius:12px;${n < 0 ? 'color:#B42318;border-color:#B42318' : n === 0 ? 'color:#98A0AE' : ''}" data-act="adjust" data-v="${v.id}" data-b="${b.id}" data-q="${n}" aria-label="Modifier le stock">${n}</button>`; }).join('')}<button class="sw" style="margin:0 auto" role="checkbox" aria-checked="${v.can_substitute}" aria-label="Peut remplacer les pointures voisines" data-act="toggleSub" data-v="${v.id}" data-cur="${v.can_substitute}"><span class="rad" style="${v.can_substitute ? 'background:#0A0C14;border-color:#0A0C14' : ''}"></span></button>`).join('')}</div></div>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucune variante. Créez un modèle dans Plus, puis Produits.</div>'}
-    <div style="font-size:12px;color:#667085;margin-top:14px;line-height:1.5">Touchez un chiffre pour le modifier. « Rempl. » : cette variante peut remplacer les pointures voisines (±1) quand elles manquent, sans que le revendeur le sache.</div></div>`;
+  const storeLabel = selectedStore === 'all' ? 'Toutes les boutiques' : ((bs.find((b) => b.id === Number(selectedStore)) || {}).name || 'Boutique');
+  return `<div class="pad">
+    ${title('Inventaire', 'Vue globale des stocks · mise à jour en direct')}
+    <div class="grid2" style="margin-top:16px">
+      ${kpi('Paires en stock', units.toLocaleString('fr-FR'), 'Toutes boutiques')}
+      ${kpi('Variantes épuisées', empty, 'À réapprovisionner')}
+      ${kpi('Stocks limités', low, '1 à 2 paires')}
+      ${kpi('Modèles suivis', ms.length, 'Catalogue interne')}
+    </div>
+    <div style="margin-top:18px">
+      <input class="inp" type="search" placeholder="Rechercher un modèle, une couleur, une pointure…" aria-label="Rechercher dans l’inventaire" value="${esc(S.sq || '')}" data-input-act="stockSearch">
+    </div>
+    <div class="mono" style="margin:16px 0 8px">Périmètre</div>
+    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">
+      <button class="chip" aria-pressed="${selectedStore === 'all'}" data-act="stockStore" data-v="all">Global</button>
+      ${bs.map((b) => `<button class="chip" aria-pressed="${String(selectedStore) === String(b.id)}" data-act="stockStore" data-v="${b.id}">${esc(short(b.name))}</button>`).join('')}
+    </div>
+    <div class="mono" style="margin:12px 0 8px">Afficher</div>
+    <div class="chips">
+      ${[['all','Tout'],['available','Disponible'],['low','Stock limité'],['empty','Épuisé']].map(([v,l]) => `<button class="chip" aria-pressed="${filter === v}" data-act="stockFilter" data-v="${v}">${l}</button>`).join('')}
+    </div>
+    <div class="row" style="margin-top:18px;align-items:center">
+      <div><b style="font-size:15px">${allVariants.length} variante(s)</b><div class="t2">${esc(storeLabel)}</div></div>
+      <span class="mono">${groups.length} modèle(s)</span>
+    </div>
+    ${groups.map(({m,rows}) => `
+      <section class="glass" style="padding:14px;margin-top:12px">
+        <div class="row" style="align-items:center;margin-bottom:10px">
+          <div style="min-width:0"><b style="font-size:16px">${esc(m.name)}</b><div class="t2">${rows.length} variante(s) affichée(s)</div></div>
+          <span class="tag dark">${rows.reduce((n,v)=>n+totalFor(v),0)} paire(s)</span>
+        </div>
+        <div class="stack" style="gap:10px">
+          ${rows.map((v) => {
+            const total = totalFor(v);
+            const status = total <= 0 ? ['Épuisé','#B42318'] : total <= 2 ? ['Stock limité','#B54708'] : ['Disponible','#067647'];
+            const stores = selectedStore === 'all' ? bs : bs.filter((b) => b.id === Number(selectedStore));
+            return `<div style="border-top:1px solid rgba(10,12,20,.08);padding-top:10px">
+              <div class="row" style="align-items:center">
+                <div style="min-width:0"><b style="font-size:14px">${esc(v.color)} · ${esc(String(v.size))}</b><div style="font-size:11px;color:${status[1]};margin-top:3px">${status[0]} · ${total} paire(s) au total</div></div>
+                <button class="sw" style="margin:0" role="checkbox" aria-checked="${v.can_substitute}" aria-label="Autoriser la substitution" data-act="toggleSub" data-v="${v.id}" data-cur="${v.can_substitute}"><span class="rad" style="${v.can_substitute ? 'background:#0A0C14;border-color:#0A0C14' : ''}"></span></button>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(${Math.max(1,stores.length)},minmax(0,1fr));gap:7px;margin-top:9px">
+                ${stores.map((b) => {
+                  const n = qty(v.id,b.id);
+                  return `<button class="glass" style="padding:8px 5px;text-align:center;border-radius:14px;min-width:0" data-act="adjust" data-v="${v.id}" data-b="${b.id}" data-q="${n}">
+                    <span class="mono" style="display:block;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(short(b.name))}</span>
+                    <b style="display:block;font-size:19px;margin-top:3px;color:${n <= 0 ? '#98A0AE' : '#0A0C14'}">${n}</b>
+                    <span style="font-size:9px;color:#667085">Modifier</span>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucun résultat. Modifiez votre recherche ou vos filtres.</div>'}
+    <div style="font-size:12px;color:#667085;margin-top:14px;line-height:1.5">Touchez une boutique pour corriger sa quantité. Le total global additionne les stocks de toutes les boutiques. L’option de substitution autorise l’utilisation d’une pointure voisine (±1) lorsqu’une taille manque.</div>
+  </div>`;
 };
 handlers.stockSearch = (el) => { S.sq = el.value; clearTimeout(handlers.stockSearch._t); handlers.stockSearch._t = setTimeout(() => render(true), 350); };
+handlers.stockStore = (el) => { S.stockBoutique = el.dataset.v; render(true); };
+handlers.stockFilter = (el) => { S.stockFilter = el.dataset.v; render(true); };
 handlers.adjust = (el) => once('o', async () => {
   const v = prompt(`Nouvelle quantité (actuelle : ${el.dataset.q})`, el.dataset.q);
   if (v === null) return;
