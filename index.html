@@ -3,19 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<title>OFFSTEP</title>
+<meta name="theme-color" content="#10131b">
+<meta name="description" content="Consultez les modèles OFFSTEP et vérifiez les disponibilités par couleur et pointure.">
+<title>OFFSTEP — Disponibilités</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./availability.css">
 </head>
 <body>
 <div class="app">
-  <header class="hdr"><span class="hdr-s"><a class="ib" href="#/notifications" aria-label="Notifications"><span class="i3w" data-i3="bell"></span><span class="cbadge" id="notifBadge" hidden>0</span></a></span><a class="logo" href="#/accueil" aria-label="OFFSTEP, accueil"><img src="./logo.png" alt="OFFSTEP" width="153" height="26"></a><div class="hdr-r"><a class="ib" href="#/catalogue" aria-label="Rechercher"><span class="i3w" data-i3="search"></span></a><a class="ib" href="#/panier" aria-label="Panier"><span class="i3w" data-i3="bag"></span><span class="cbadge" id="cartBadge" hidden>0</span></a></div></header>
-  <main id="view"><div class="loading mono">Chargement…</div></main>
+  <header class="hdr">
+    <a class="logo" href="#/catalogue" aria-label="OFFSTEP, catalogue"><img src="./logo.png" alt="OFFSTEP" width="153" height="26"></a>
+    <div class="hdr-r"><a class="ib" href="#/catalogue" aria-label="Rechercher"><span class="i3w" data-i3="search"></span></a></div>
+  </header>
+  <main id="view"><div class="loading mono">Chargement du catalogue…</div></main>
 </div>
 <nav id="nav" class="nav glass" hidden></nav>
 <div id="toast" role="status"></div>
