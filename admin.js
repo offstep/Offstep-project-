@@ -15,7 +15,7 @@ NAVCONF.home = 'accueil';
 NAVCONF.group = { paiement: 'paiements', commande: 'commandes', produits: 'plus', produit: 'plus', livreurs: 'plus', reversements: 'plus', revendeurs: 'plus' };
 NAVCONF.badge = (k) => (k === 'paiements' ? S.badgePay || 0 : 0);
 
-const LIVE = ['accueil', 'paiements', 'commandes', 'stocks', 'reversements'];
+const LIVE = ['accueil', 'paiements', 'commandes', 'stocks', 'historique', 'reversements'];
 const routeName = () => location.hash.replace(/^#/, '').split('/').filter(Boolean)[0] || 'accueil';
 const typing = () => document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
 let timer = null;
