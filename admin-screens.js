@@ -180,12 +180,16 @@ handlers.cancelAdmin = (el) => once('o', async () => {
 
 // ───────── Stocks · gestionnaire d'inventaire
 routes.stocks = async () => {
-  const [bs, ms, vs, st] = await Promise.all([
-    boutiquesList(),
+  const [ms, vs, st, profiles] = await Promise.all([
     sb.from('models').select('id,name').order('name').then(must),
     sb.from('variants').select('*').order('color').order('size').then(must),
     sb.from('stock').select('*').then(must),
+    sb.from('profiles').select('boutique_id').not('boutique_id', 'is', null).then(must),
   ]);
+  // La base actuelle ne contient pas de table boutiques : on construit les périmètres
+  // depuis les identifiants réellement présents dans le stock et les profils.
+  const storeIds = [...new Set([...st.map((x) => Number(x.boutique_id)), ...profiles.map((x) => Number(x.boutique_id))].filter((x) => Number.isFinite(x) && x > 0))].sort((a, b) => a - b);
+  const bs = storeIds.map((id) => ({ id, name: `Boutique #${id}` }));
   const q = (S.sq || '').trim().toLowerCase();
   const selectedStore = S.stockBoutique || 'all';
   const filter = S.stockFilter || 'all';
