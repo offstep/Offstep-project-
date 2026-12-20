@@ -208,6 +208,7 @@ routes.stocks = async () => {
   const storeLabel = selectedStore === 'all' ? 'Toutes les boutiques' : ((bs.find((b) => b.id === Number(selectedStore)) || {}).name || 'Boutique');
   return `<div class="pad">
     ${title('Inventaire', 'Vue globale des stocks · mise à jour en direct')}
+    <a href="#/historique" class="btn2" style="display:inline-flex;margin-top:12px">Voir l'historique des mouvements ↗</a>
     <div class="grid2" style="margin-top:16px">
       ${kpi('Paires en stock', units.toLocaleString('fr-FR'), 'Toutes boutiques')}
       ${kpi('Variantes épuisées', empty, 'À réapprovisionner')}
@@ -278,6 +279,47 @@ handlers.toggleSub = (el) => once('o', async () => {
   must(await sb.from('variants').update({ can_substitute: el.dataset.cur !== 'true' }).eq('id', Number(el.dataset.v)));
   render(true);
 });
+
+// ───────── Historique des mouvements de stock
+routes.historique = async () => {
+  const { data, error } = await sb.rpc('admin_stock_history');
+  if (error) throw error;
+  const rows = Array.isArray(data) ? data : [];
+  const reasons = {
+    sale_offstep: 'Vente OFFSTEP', sale_notes: 'Vente enregistrée', reception: 'Réception',
+    transfer_out: 'Transfert sortant', transfer_in: 'Transfert entrant', return: 'Retour',
+    exchange: 'Échange', adjustment: 'Ajustement manuel', correction: 'Correction'
+  };
+  const date = (value) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
+  return `<div class="pad">
+    <a href="#/stocks" class="mono" style="display:inline-flex;align-items:center;gap:7px;margin:4px 0 10px">‹ Retour à l'inventaire</a>
+    ${title('Historique des stocks', 'Les 150 derniers mouvements enregistrés')}
+    <div class="glass" style="padding:14px;margin-top:18px">
+      <div class="row" style="align-items:center"><b>${rows.length} mouvements</b><span class="mono">Journal chronologique</span></div>
+      <div class="stack" style="gap:0;margin-top:8px">
+        ${rows.map((r) => {
+          const incoming = Number(r.delta) > 0;
+          return `<article style="padding:13px 0;border-top:1px solid rgba(10,12,20,.08)">
+            <div class="row" style="align-items:center;gap:12px">
+              <div style="width:38px;height:38px;border-radius:13px;display:grid;place-items:center;background:${incoming ? 'rgba(6,118,71,.09)' : 'rgba(180,35,24,.08)'};color:${incoming ? '#067647' : '#B42318'};font-size:19px;font-weight:700;flex:none">${incoming ? '+' : '−'}</div>
+              <div style="min-width:0;flex:1">
+                <b style="font-size:14px">${esc(r.model || 'Modèle inconnu')}</b>
+                <div class="t2" style="margin-top:3px">${esc(r.color || '')} · pointure ${esc(String(r.size || '—'))}</div>
+              </div>
+              <b style="font-size:18px;color:${incoming ? '#067647' : '#B42318'};font-variant-numeric:tabular-nums">${incoming ? '+' : ''}${Number(r.delta)}</b>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin:9px 0 0 50px">
+              <span class="tag">${esc(reasons[r.reason] || r.reason || 'Mouvement')}</span>
+              <span class="t2">Boutique #${esc(String(r.boutique_id))}</span>
+              <span class="t2">${esc(r.author || 'Utilisateur')}</span>
+              <span class="t2">${esc(date(r.created_at))}</span>
+            </div>
+          </article>`;
+        }).join('') || '<div class="t2" style="padding:20px 0">Aucun mouvement enregistré.</div>'}
+      </div>
+    </div>
+  </div>`;
+};
 
 // ───────── Produits
 routes.produits = async () => {
