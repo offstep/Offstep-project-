@@ -7,7 +7,7 @@ import './icons3d.js?v=20261221c';
 
 // Catalogue public : aucune connexion requise. Les quantités sont recalculées périodiquement.
 (async function boot() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261221c').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261221d').catch(() => {});
   const afterAuth = localStorage.getItem('offstep.afterAuth');
   if (afterAuth) { localStorage.removeItem('offstep.afterAuth'); location.hash = afterAuth; }
   await render();
