@@ -500,3 +500,29 @@ begin
 end
 $function$
 ;
+
+
+-- Tighten access to customer-only order entry points; disable legacy reseller checkout RPCs.
+CREATE OR REPLACE FUNCTION public.place_customer_order_once(p jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+        declare v_tok uuid := nullif(p ->> 'token', '')::uuid; v_old jsonb; v_res jsonb;
+        begin
+          if auth.uid() is null or me_id() is null or me_role() <> 'revendeur' then raise exception 'Connexion client requise'; end if;
+          if v_tok is null then raise exception 'Jeton de commande requis'; end if;
+            perform pg_advisory_xact_lock(hashtext(v_tok::text));
+              select result into v_old from order_tokens where token = v_tok and reseller_id = me_id();
+                if v_old is not null then return v_old; end if;
+                  v_res := place_customer_order(p);
+                    insert into order_tokens (token, reseller_id, result) values (v_tok, me_id(), v_res);
+                      return v_res;
+                      end $function$
+;
+REVOKE ALL ON FUNCTION public.place_order(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.place_order_once(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.place_customer_order(jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.place_customer_order_once(jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.place_customer_order_once(jsonb) TO authenticated;
