@@ -1,6 +1,5 @@
 import { sb, S, routes, handlers, persist, go, render, toast, once, resetOrder, copyText, shareWithPhoto, fmtPhone } from './core.js';
 import { esc, fcfa, cartTotals, label, fmtDate, waLink, uuid } from './lib.js';
-import { feeNow } from './shop.js';
 
 const radio = (act, v, on, title, desc) => `<button class="opt" role="radio" aria-checked="${on}" data-act="${act}" data-v="${esc(v)}"><span><span class="t1">${esc(title)}</span><span class="t2">${esc(desc || '')}</span></span><span class="rad"><span class="dot"></span></span></button>`;
 const steps = (n, name) => `<div class="steps">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><div class="mono" style="margin:8px 0 0">0${n} — ${name}</div>`;
@@ -13,18 +12,18 @@ routes.livraison = async () => {
   if (!S.cart.items.length) return '<div class="pad"><div class="glass" style="padding:18px">Votre panier est vide.</div></div>';
   const c = S.checkout;
   c.boutique_id = SINGLE_STORE_ID;
+  c.client_phone = c.client_phone || (S.profile && S.profile.phone) || '';
   const couriers = c.mode === 'livreur' ? await getList('couriers', 'name') : [];
   const zones = c.mode === 'livreur' ? await getList('zones', 'name') : [];
   persist();
   return `<div class="pad">${steps(2, 'Livraison')}<h1 class="h1" style="margin-top:12px">Livraison</h1>
     <div class="stack" role="radiogroup" aria-label="Mode de livraison" style="margin-top:18px">
       ${radio('setMode', 'retrait', c.mode === 'retrait', 'Retrait en boutique', 'Vous récupérez la commande')}
-      ${radio('setMode', 'mon_livreur', c.mode === 'mon_livreur', 'Mon livreur', 'Il récupère la commande en boutique')}
       ${radio('setMode', 'livreur', c.mode === 'livreur', 'Contacter un livreur', 'Vous lui écrivez sur WhatsApp')}</div>
     <div class="glass" style="padding:14px 16px;margin-top:14px"><b>Point de vente OFFSTEP</b><div class="t2">Toutes les commandes sont préparées au même endroit.</div></div>
     ${c.mode === 'livreur' ? `<div class="sec">Livreur</div>
       <div class="stack" role="radiogroup" aria-label="Livreur">${couriers.map((k) => radio('setCourier', k.id, c.courier_id === k.id, k.name, (k.zones || []).join(', '))).join('') || '<div class="glass" style="padding:16px">Aucun livreur disponible.</div>'}</div>
-      <div class="sec">Votre client</div>
+      <div class="sec">Vos coordonnées</div>
       <label class="mono" for="cp">Téléphone · obligatoire</label><input class="inp" id="cp" type="tel" placeholder="+229 00 00 00 00" value="${esc(c.client_phone)}" data-bind="checkout.client_phone">
       <label class="mono" for="cq">Quartier</label><input class="inp" id="cq" type="text" value="${esc(c.quartier)}" data-bind="checkout.quartier">
       <div class="glass" style="margin-top:8px;padding:2px 16px">${zones.map((z) => `<button class="row" style="width:100%;min-height:52px;border:0;background:transparent;border-top:1px solid rgba(10,12,20,.07);color:#0A0C14;font-size:15px;font-weight:600;padding:0" data-act="setZone" data-v="${esc(z.name)}"><span>${esc(z.name)}</span><span style="font-size:13px">${z.fee_fcfa != null ? fcfa(z.fee_fcfa) : ''}</span></button>`).join('')}</div>
@@ -40,7 +39,7 @@ handlers.setZone = (el) => { S.checkout.quartier = el.dataset.v; persist(); rend
 handlers.toPayment = () => {
   const c = S.checkout;
   c.boutique_id = SINGLE_STORE_ID;
-  if (c.mode === 'livreur' && (!c.courier_id || !String(c.client_phone).trim())) throw new Error('Livreur et téléphone du client requis');
+  if (c.mode === 'livreur' && (!c.courier_id || !String(c.client_phone).trim() || !String(c.quartier).trim())) throw new Error('Livreur, téléphone et quartier requis');
   persist(); go('/paiement');
 };
 
@@ -74,14 +73,14 @@ routes.paiement = async () => {
   if (!S.cart.items.length) return '<div class="pad"><div class="glass" style="padding:18px">Votre panier est vide.</div></div>';
   const c = S.checkout;
   if (!allowedPay(c.mode).includes(c.pay)) c.pay = 'momo';
-  const t = cartTotals(S.cart, S.settings, feeNow());
+  const t = cartTotals(S.cart, S.settings, 0);
   const opts = allowedPay(c.mode);
-  const meta = { momo: ['Mobile Money', 'Vous payez maintenant'], especes: ['Espèces', 'Vous réglez en main propre à la boutique'], livraison: ['Paiement à la livraison', 'Le règlement se fait à la remise'] };
+  const meta = { momo: ['Mobile Money', 'Vous payez maintenant'], especes: ['Espèces au retrait', 'Vous réglez au point de vente OFFSTEP'], livraison: ['Espèces au livreur', 'Vous réglez votre commande à la réception'] };
   return `<div class="pad">${steps(3, 'Paiement')}<h1 class="h1" style="margin-top:12px">Paiement</h1>
     <div class="stack" role="radiogroup" aria-label="Mode de paiement" style="margin-top:18px">${opts.map((k) => radio('setPay', k, c.pay === k, meta[k][0], meta[k][1])).join('')}</div>
     <div style="margin-top:20px">${c.pay === 'momo' ? momoPanel(t.total) : ''}
-    ${c.pay === 'especes' ? `<div class="glass" style="padding:18px;line-height:1.5">Remettez <b>${fcfa(t.total)}</b> en espèces au responsable de la boutique choisie, au moment de récupérer vos chaussures.</div>` : ''}
-    ${c.pay === 'livraison' ? `<div class="mono" style="margin-bottom:10px">Qui encaisse ?</div><div class="stack">${radio('setWho', 'client', c.who === 'client', 'Mon client me paie', 'Il vous paie directement. Vous confirmez ensuite au livreur.')}${c.mode === 'livreur' ? radio('setWho', 'livreur', c.who === 'livreur', 'Le livreur encaisse', 'Il reçoit l’argent de votre client et le reverse à OFFSTEP.') : ''}</div>` : ''}</div>
+    ${c.pay === 'especes' ? `<div class="glass" style="padding:18px;line-height:1.5">Remettez <b>${fcfa(t.total)}</b> en espèces au point de vente OFFSTEP au moment du retrait.</div>` : ''}
+    ${c.pay === 'livraison' ? `<div class="glass" style="padding:16px;line-height:1.5">Le livreur encaisse <b>${fcfa(t.total)}</b> à la livraison et reverse le paiement à OFFSTEP.</div>` : ''}</div>
     <div class="glass" style="padding:6px 18px 16px;margin-top:20px"><div class="kv"><span>Chaussures</span><b>${fcfa(t.shoes)}</b></div><div class="kv"><span>Chaussettes et lacets</span><b>${fcfa(t.socks + t.laces)}</b></div>${t.fee ? `<div class="kv"><span>Frais de service</span><b>${fcfa(t.fee)}</b></div>` : ''}<div class="row" style="border-top:1px solid rgba(10,12,20,.12);padding-top:14px"><span style="font-size:20px;font-weight:600">À régler</span><b style="font-size:18px">${fcfa(t.total)}</b></div></div>
     </div><div class="bar" style="bottom:90px"><button class="btn" data-act="submitOrder">Valider la commande</button></div>`;
 };
@@ -92,18 +91,17 @@ handlers.submitOrder = () => once('order', async () => {
   const c = S.checkout, cart = S.cart;
   if (c.pay === 'momo' && !S.proofFile) throw new Error('Capture requise');
   if (!c.token) { c.token = uuid(); persist(); }
-  const method = c.pay === 'livraison' ? (c.who === 'livreur' && c.mode === 'livreur' ? 'livraison_livreur' : 'livraison_client') : c.pay;
+  const method = c.pay === 'livraison' ? 'livraison_livreur' : c.pay;
   const options = [
     ...cart.socks_court.map((o) => ({ kind: 'socks_court', color: o.color, qty: o.qty })),
     ...cart.socks_long.map((o) => ({ kind: 'socks_long', color: o.color, subtype: o.sub, qty: o.qty })),
     ...cart.laces.map((o) => ({ kind: 'laces', color: o.color, qty: o.qty })),
   ].filter((o) => o.qty > 0);
-  const payload = { token: c.token, boutique_id: c.boutique_id, delivery_mode: c.mode, courier_id: c.courier_id, quartier: c.quartier || null, client_phone: c.client_phone || null, address_hint: c.address_hint || null, instructions: c.instructions || null, wished_time: c.wished_time || null, carton: cart.carton, payment_method: method, items: cart.items.map((i) => ({ variant: i.variantId, qty: i.qty })), options };
-  const { data, error } = await sb.rpc('place_order_once', { p: payload });
+  const payload = { token: c.token, boutique_id: c.boutique_id, delivery_mode: c.mode, courier_id: c.courier_id, quartier: c.quartier || null, client_phone: c.client_phone || (S.profile && S.profile.phone) || null, address_hint: c.address_hint || null, instructions: c.instructions || null, wished_time: c.wished_time || null, carton: cart.carton, payment_method: method, items: cart.items.map((i) => ({ variant: i.variantId, qty: i.qty })), options };
+  const { data, error } = await sb.rpc('place_customer_order_once', { p: payload });
   if (error) throw error;
   const orderId = data.id, file = S.proofFile, wantsProof = method === 'momo';
   resetOrder();
-  await loadFeeCredit();
   if (wantsProof && file) {
     try {
       const { data: pay } = await sb.from('my_payments').select('id').eq('order_id', orderId).single();
