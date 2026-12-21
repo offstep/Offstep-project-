@@ -1,7 +1,7 @@
-import { sb, S, routes, handlers, persist, go, render, toast, view } from './core.js?v=20261221f';
-import { esc, fcfa, label, fmtDate, cartTotals, uuid } from './lib.js?v=20261221f';
-import { showLogin, startSession } from './auth.js?v=20261221f';
-import { orderBundle, momoPanel } from './checkout.js?v=20261221f';
+import { sb, S, routes, handlers, persist, go, render, toast, view } from './core.js?v=20261221g';
+import { esc, fcfa, label, fmtDate, cartTotals, uuid } from './lib.js?v=20261221g';
+import { showLogin, startSession } from './auth.js?v=20261221g';
+import { orderBundle, momoPanel } from './checkout.js?v=20261221g';
 
 const catalog = () => S.publicCatalogue || { models: [], variants: [], photos: [] };
 async function ensurePublicCatalogue() {
