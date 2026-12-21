@@ -22,6 +22,7 @@ export function showLogin(message = '') {
 }
 
 handlers.google = async () => {
+  localStorage.setItem('offstep.afterAuth', location.hash || '#/catalogue');
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (error) throw error;
 };
