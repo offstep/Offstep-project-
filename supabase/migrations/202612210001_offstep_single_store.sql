@@ -243,3 +243,37 @@ declare
                                                                                                                                                                                                                        end $function$
 
 
+
+
+-- Backward-compatible API: old clients see only the single OFFSTEP store.
+CREATE OR REPLACE FUNCTION public.available_boutiques(p_items jsonb)
+ RETURNS TABLE(boutique_id integer, boutique_name text, boutique_address text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_ok boolean := true;
+  v_allow boolean := false;
+  v_it jsonb;
+  v_have integer;
+  v_address text;
+begin
+  if me_role() <> 'revendeur' then raise exception 'Réservé aux clients connectés'; end if;
+  select coalesce((value #>> '{}')::boolean, false) into v_allow from settings where key = 'allow_zero_stock';
+  for v_it in select value from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
+    select coalesce(sum(greatest(s.qty, 0)), 0) into v_have
+    from stock s
+    where s.boutique_id = 1 and s.variant_id = any(substitute_order((v_it ->> 'variant')::int));
+    if v_have < (v_it ->> 'qty')::int then v_ok := false; exit; end if;
+  end loop;
+  if v_ok or v_allow then
+    select value #>> '{}' into v_address from settings where key = 'offstep_address';
+    return query select 1, 'OFFSTEP'::text, coalesce(v_address, '')::text;
+  end if;
+end
+$function$;
+
+-- Transfers are no longer part of a one-store inventory.
+DROP FUNCTION IF EXISTS public.create_transfer(integer, integer, integer, integer, uuid, date);
+DROP TABLE IF EXISTS public.transfers;
