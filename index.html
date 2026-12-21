@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=20261221c">
-<link rel="stylesheet" href="./availability.css?v=20261221c">
+<link rel="stylesheet" href="./style.css?v=20261221d">
+<link rel="stylesheet" href="./availability.css?v=20261221d">
 </head>
 <body>
 <div class="app">
@@ -21,6 +21,7 @@
     <a class="logo" href="#/catalogue" aria-label="OFFSTEP, accueil"><img src="./logo.png" alt="OFFSTEP" width="153" height="26"></a>
     <div class="hdr-r">
       <span class="availability-header-note">CATALOGUE · STOCKS EN DIRECT</span>
+      <a class="availability-cart-link" href="#/panier" aria-label="Ouvrir le panier">Panier <span id="cartCount" hidden>0</span></a>
       <a class="ib" href="#/catalogue" aria-label="Revenir au catalogue"><span class="i3w" data-i3="search"></span></a>
     </div>
   </header>
@@ -28,7 +29,7 @@
 </div>
 <nav id="nav" class="nav glass" hidden></nav>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./fx.js?v=20261221c"></script>
+<script type="module" src="./fx.js?v=20261221d"></script>
 <script>
 (() => {
   const show = (message) => {
@@ -53,6 +54,6 @@
   setTimeout(() => show('Le démarrage dépasse 12 secondes. Vérifie ta connexion puis réessaie.'), 12000);
 })();
 </script>
-<script type="module" src="./main.js?v=20261221c"></script>
+<script type="module" src="./main.js?v=20261221d"></script>
 </body>
 </html>
