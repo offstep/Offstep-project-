@@ -1,4 +1,4 @@
-// OFFSTEP · Écran « Inscriptions » : demandes de nouveaux revendeurs (nom, prénom, numéro) (#/inscriptions)
+// OFFSTEP · Écran « Inscriptions » : demandes de nouveaux clients (nom, prénom, numéro) (#/inscriptions)
 import { sb, S, routes, handlers, render, toast, once } from './core.js';
 import { esc, waLink } from './lib.js';
 
