@@ -1,5 +1,5 @@
-import { S, sb, routes, NAVCONF, handlers, render, persist, go, toast } from './core.js?v=20261221d';
-import { esc, fcfa } from './lib.js?v=20261221d';
+import { S, sb, routes, NAVCONF, handlers, render, persist, go, toast } from './core.js?v=20261221e';
+import { esc, fcfa } from './lib.js?v=20261221e';
 
 NAVCONF.home = 'catalogue';
 NAVCONF.items = [];
