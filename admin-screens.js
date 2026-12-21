@@ -26,7 +26,6 @@ const names = async (ids) => {
   const { data } = await sb.from('profiles').select('id,name,phone').in('id', ids);
   return Object.fromEntries((data || []).map((p) => [p.id, p]));
 };
-const boutiquesList = async () => must(await sb.from('boutiques').select('*').order('id'));
 
 // ───────── Accueil
 routes.accueil = async () => {
@@ -41,7 +40,7 @@ routes.accueil = async () => {
   S.badgePay = pay;
   const due = (col.data || []).reduce((t, c) => t + (c.amount_collected - c.amount_remitted), 0);
   return `<div class="pad">${title('Tableau<br>de bord', 'Mis à jour en direct')}
-    <div class="grid2" style="margin-top:18px">${kpi('Paiements à vérifier', pay, 'Captures en attente', '#/paiements')}${kpi('Commandes du jour', today, 'Toutes boutiques', '#/commandes')}${kpi('À préparer', prep, 'Prêtes à sortir', '#/commandes')}${kpi('Reversements', fcfa(due), 'Dus par les livreurs', '#/reversements')}</div>
+    <div class="grid2" style="margin-top:18px">${kpi('Paiements à vérifier', pay, 'Captures en attente', '#/paiements')}${kpi('Commandes du jour', today, 'Stock unique OFFSTEP', '#/commandes')}${kpi('À préparer', prep, 'Prêtes à sortir', '#/commandes')}${kpi('Reversements', fcfa(due), 'Dus par les livreurs', '#/reversements')}</div>
     <div class="sec">À traiter</div>
     <div class="glass" style="padding:0 18px">
       <a class="row" style="min-height:64px" href="#/paiements"><span><span class="t1">Paiements à vérifier</span><span class="t2">Captures Mobile Money</span></span><span class="tag dark">${pay}</span></a>
@@ -98,12 +97,11 @@ routes.commandes = async () => {
   if (S.af === 'prep') q = q.eq('delivery_status', 'a_preparer').not('status', 'in', '(annulee,refusee)');
   if (S.af === 'review') q = q.eq('needs_review', true);
   if (S.af === 'open') q = q.in('status', ['recue', 'confirmee']);
-  const [rows, bs] = await Promise.all([q.then(must), boutiquesList()]);
+  const rows = await q.then(must);
   const who = await names(rows.map((r) => r.reseller_id));
-  const bn = Object.fromEntries(bs.map((b) => [b.id, b.name]));
   return `<div class="pad">${title('Commandes')}
     <div class="chips" style="margin-top:14px">${Object.entries(AF).map(([k, l]) => `<button class="chip" aria-pressed="${S.af === k}" data-act="setAf" data-v="${k}">${l}</button>`).join('')}</div>
-    ${rows.map((r) => `<a class="glass" style="display:block;padding:16px;margin-top:12px" href="#/commande/${r.id}"><div class="row"><b>N° ${esc(r.number)} · ${esc((who[r.reseller_id] || {}).name || '')}</b><span class="mono">${esc(fmtDate(r.created_at))}</span></div><div style="font-size:13px;color:#667085;margin-top:4px">${esc(label('mode', r.delivery_mode))} · ${esc(bn[r.boutique_id] || '')} · ${fcfa(r.total)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${tag('commande', r.status)}${tag('livraison', r.delivery_status)}${tag('paiement', r.payment_status)}${r.needs_review ? '<span class="tag dark">À vérifier</span>' : ''}</div></a>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucune commande.</div>'}</div>`;
+    ${rows.map((r) => `<a class="glass" style="display:block;padding:16px;margin-top:12px" href="#/commande/${r.id}"><div class="row"><b>N° ${esc(r.number)} · ${esc((who[r.reseller_id] || {}).name || '')}</b><span class="mono">${esc(fmtDate(r.created_at))}</span></div><div style="font-size:13px;color:#667085;margin-top:4px">${esc(label('mode', r.delivery_mode))} · OFFSTEP · ${fcfa(r.total)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${tag('commande', r.status)}${tag('livraison', r.delivery_status)}${tag('paiement', r.payment_status)}${r.needs_review ? '<span class="tag dark">À vérifier</span>' : ''}</div></a>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucune commande.</div>'}</div>`;
 };
 handlers.setAf = (el) => { S.af = el.dataset.v; render(true); };
 
@@ -116,7 +114,6 @@ routes.commande = async (id) => {
     sb.from('order_options').select('*').eq('order_id', id).then(must),
     sb.from('payments').select('*').eq('order_id', id).then(must),
     sb.from('courier_collections').select('*').eq('order_id', id).then(must),
-    boutiquesList(),
   ]);
   const vids = [...new Set(items.flatMap((i) => [i.variant_requested, i.variant_assigned]).filter(Boolean))];
   const vs = vids.length ? must(await sb.from('variants').select('*').in('id', vids)) : [];
@@ -124,8 +121,7 @@ routes.commande = async (id) => {
   const vname = (vid) => { const v = vs.find((x) => x.id === vid); const m = v && ms.find((x) => x.id === v.model_id); return m ? `${m.name} · ${v.color} · ${v.size}` : '—'; };
   const w = (await names([o.reseller_id]))[o.reseller_id] || {};
   const pay = pays[0], col = cols[0];
-  const bn = (bs.find((b) => b.id === o.boutique_id) || {}).name || '';
-  const vis = await orderVisuals({ o, w, items, opts, vs, ms, pays, bn, vname });
+  const vis = await orderVisuals({ o, w, items, opts, vs, ms, pays, bn: 'OFFSTEP', vname });
   const cancellable = ['a_preparer', 'prete', 'en_attente_retrait'].includes(o.delivery_status) && !['annulee', 'refusee', 'terminee'].includes(o.status);
   const act = (a, text, cls = 'btn2') => `<button class="${cls}" data-act="${a}" data-order="${o.id}">${text}</button>`;
   return `<div class="pad">${back('commandes')}<div class="mono">Commande</div><h1 class="h1" style="font-size:30px;margin-top:6px">N° ${esc(o.number)}</h1>
@@ -180,18 +176,14 @@ handlers.cancelAdmin = (el) => once('o', async () => {
 
 // ───────── Stocks · gestionnaire d'inventaire
 routes.stocks = async () => {
-  const [ms, vs, st, profiles] = await Promise.all([
+  const [ms, vs, st] = await Promise.all([
     sb.from('models').select('id,name').order('name').then(must),
     sb.from('variants').select('*').order('color').order('size').then(must),
     sb.from('stock').select('*').then(must),
-    sb.from('profiles').select('boutique_id').not('boutique_id', 'is', null).then(must),
   ]);
-  // La base actuelle ne contient pas de table boutiques : on construit les périmètres
-  // depuis les identifiants réellement présents dans le stock et les profils.
-  const storeIds = [...new Set([...st.map((x) => Number(x.boutique_id)), ...profiles.map((x) => Number(x.boutique_id))].filter((x) => Number.isFinite(x) && x > 0))].sort((a, b) => a - b);
-  const bs = storeIds.map((id) => ({ id, name: `Boutique #${id}` }));
+  const bs = [{ id: 1, name: 'OFFSTEP' }];
   const q = (S.sq || '').trim().toLowerCase();
-  const selectedStore = S.stockBoutique || 'all';
+  const selectedStore = 'all';
   const filter = S.stockFilter || 'all';
   const qty = (v, b) => Number((st.find((s) => s.variant_id === v && s.boutique_id === b) || {}).qty || 0);
   const totalFor = (v) => bs.reduce((sum, b) => sum + qty(v.id, b.id), 0);
@@ -209,7 +201,7 @@ routes.stocks = async () => {
   const empty = vs.filter((v) => totalFor(v) <= 0).length;
   const low = vs.filter((v) => totalFor(v) > 0 && totalFor(v) <= 2).length;
   const short = (n) => n.replace('Ancien ', '').replace('PK3 — ', '');
-  const storeLabel = selectedStore === 'all' ? 'Toutes les boutiques' : ((bs.find((b) => b.id === Number(selectedStore)) || {}).name || 'Boutique');
+  const storeLabel = 'Stock global OFFSTEP';
   return `<div class="pad">
     ${title('Inventaire', 'Vue globale des stocks · mise à jour en direct')}
     <a href="#/historique" class="btn2" style="display:inline-flex;margin-top:12px">Voir l'historique des mouvements ↗</a>
@@ -221,11 +213,6 @@ routes.stocks = async () => {
     </div>
     <div style="margin-top:18px">
       <input class="inp" type="search" placeholder="Rechercher un modèle, une couleur, une pointure…" aria-label="Rechercher dans l’inventaire" value="${esc(S.sq || '')}" data-input-act="stockSearch">
-    </div>
-    <div class="mono" style="margin:16px 0 8px">Périmètre</div>
-    <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">
-      <button class="chip" aria-pressed="${selectedStore === 'all'}" data-act="stockStore" data-v="all">Global</button>
-      ${bs.map((b) => `<button class="chip" aria-pressed="${String(selectedStore) === String(b.id)}" data-act="stockStore" data-v="${b.id}">${esc(short(b.name))}</button>`).join('')}
     </div>
     <div class="mono" style="margin:12px 0 8px">Afficher</div>
     <div class="chips">
@@ -254,7 +241,7 @@ routes.stocks = async () => {
               <div style="display:grid;grid-template-columns:repeat(${Math.max(1,stores.length)},minmax(0,1fr));gap:7px;margin-top:9px">
                 ${stores.map((b) => {
                   const n = qty(v.id,b.id);
-                  return `<button class="glass" style="padding:8px 5px;text-align:center;border-radius:14px;min-width:0" data-act="adjust" data-v="${v.id}" data-b="${b.id}" data-q="${n}">
+                  return `<button class="glass" style="padding:8px 5px;text-align:center;border-radius:14px;min-width:0" data-act="adjust" data-v="${v.id}" data-b="1" data-q="${n}">
                     <span class="mono" style="display:block;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(short(b.name))}</span>
                     <b style="display:block;font-size:19px;margin-top:3px;color:${n <= 0 ? '#98A0AE' : '#0A0C14'}">${n}</b>
                     <span style="font-size:9px;color:#667085">Modifier</span>
@@ -265,11 +252,10 @@ routes.stocks = async () => {
           }).join('')}
         </div>
       </section>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucun résultat. Modifiez votre recherche ou vos filtres.</div>'}
-    <div style="font-size:12px;color:#667085;margin-top:14px;line-height:1.5">Touchez une boutique pour corriger sa quantité. Le total global additionne les stocks de toutes les boutiques. L’option de substitution autorise l’utilisation d’une pointure voisine (±1) lorsqu’une taille manque.</div>
+    <div style="font-size:12px;color:#667085;margin-top:14px;line-height:1.5">Toutes les quantités sont gérées dans un inventaire unique. L’option de substitution autorise l’utilisation d’une pointure voisine (±1) lorsqu’une taille manque.</div>
   </div>`;
 };
 handlers.stockSearch = (el) => { S.sq = el.value; clearTimeout(handlers.stockSearch._t); handlers.stockSearch._t = setTimeout(() => render(true), 350); };
-handlers.stockStore = (el) => { S.stockBoutique = el.dataset.v; render(true); };
 handlers.stockFilter = (el) => { S.stockFilter = el.dataset.v; render(true); };
 handlers.adjust = (el) => once('o', async () => {
   const v = prompt(`Nouvelle quantité (actuelle : ${el.dataset.q})`, el.dataset.q);
@@ -504,13 +490,11 @@ function impPreview() {
     ${S.imp.ok ? `<div class="mono" style="margin-top:12px">${models.length} modèle(s) · ${models.reduce((t, m) => t + m.colors.reduce((a, c) => a + c.sizes.length, 0), 0)} variante(s) · ${total} paire(s)</div>` : ''}`;
 }
 routes.import = async () => {
-  const bs = await boutiquesList();
-  if (!S.imp) S.imp = { text: '', boutique: bs[0] ? bs[0].id : 1, mode: 'add', ok: false };
+  if (!S.imp) S.imp = { text: '', mode: 'add', ok: false };
   S.imp.existing = (await sb.from('models').select('id,name,price_fcfa')).data || [];
   const prev = impPreview();
   return `<div class="pad">${back('produits')}${title('Importer<br>du stock', 'Collez votre liste')}
-    <div class="mono" style="margin-top:16px">Boutique qui reçoit ce stock</div>
-    <div class="chips">${bs.map((b) => `<button class="chip" aria-pressed="${S.imp.boutique === b.id}" data-act="impBoutique" data-v="${b.id}">${esc(b.name)}</button>`).join('')}</div>
+    <div class="glass" style="padding:12px 14px;margin-top:14px"><b>Stock unique OFFSTEP</b><div class="t2">Les quantités importées alimentent la disponibilité globale du catalogue.</div></div>
     <div class="mono">Mode</div>
     <div class="chips"><button class="chip" aria-pressed="${S.imp.mode === 'add'}" data-act="impMode" data-v="add">Ajouter au stock</button><button class="chip" aria-pressed="${S.imp.mode === 'set'}" data-act="impMode" data-v="set">Remplacer le stock</button></div>
     <label class="mono" for="imp">Votre liste</label>
@@ -524,12 +508,11 @@ handlers.impInput = (el) => {
   document.getElementById('impPreview').innerHTML = impPreview();
   document.getElementById('impGo').disabled = !S.imp.ok;
 };
-handlers.impBoutique = (el) => { S.imp.boutique = Number(el.dataset.v); render(true); };
 handlers.impMode = (el) => { S.imp.mode = el.dataset.v; render(true); };
 handlers.impCreate = () => once('imp', async () => {
   const { models, errors } = parseStockBlock(S.imp.text);
   if (errors.length || !models.length) throw new Error('Corrigez les erreurs avant de créer.');
-  const r = must(await sb.rpc('import_stock', { p_boutique: S.imp.boutique, p_mode: S.imp.mode, p_data: models }));
+  const r = must(await sb.rpc('import_stock', { p_boutique: 1, p_mode: S.imp.mode, p_data: models }));
   toast(`${r.models_created} modèle(s) créé(s)${r.models_separated ? ` (dont ${r.models_separated} séparé(s) par prix)` : ''} · ${r.variants_created} variante(s) · ${r.units} paire(s)`);
   await autoClassifyQuiet(); // nouveaux modèles : marque et catégorie déduites des noms
   S.imp.text = ''; go('/produits');
