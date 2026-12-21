@@ -1,5 +1,5 @@
-import { sb, S, routes, handlers, persist, go, render, toast, once, resetOrder, copyText, shareWithPhoto, fmtPhone } from './core.js?v=20261221d';
-import { esc, fcfa, cartTotals, label, fmtDate, waLink, uuid } from './lib.js?v=20261221d';
+import { sb, S, routes, handlers, persist, go, render, toast, once, resetOrder, copyText, shareWithPhoto, fmtPhone } from './core.js?v=20261221e';
+import { esc, fcfa, cartTotals, label, fmtDate, waLink, uuid } from './lib.js?v=20261221e';
 
 const radio = (act, v, on, title, desc) => `<button class="opt" role="radio" aria-checked="${on}" data-act="${act}" data-v="${esc(v)}"><span><span class="t1">${esc(title)}</span><span class="t2">${esc(desc || '')}</span></span><span class="rad"><span class="dot"></span></span></button>`;
 const steps = (n, name) => `<div class="steps">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><div class="mono" style="margin:8px 0 0">0${n} — ${name}</div>`;
@@ -73,6 +73,8 @@ function allowedPay(mode) { return mode === 'retrait' ? ['momo', 'especes'] : ['
 routes.paiement = async () => {
   if (!S.cart.items.length) return '<div class="pad"><div class="glass" style="padding:18px">Votre panier est vide.</div></div>';
   const c = S.checkout;
+  if (!['retrait', 'livreur'].includes(c.mode)) { go('/livraison'); return '<div class="pad">Redirection vers les options de livraison…</div>'; }
+  if (c.mode === 'livreur' && (!c.courier_id || !String(c.client_phone).trim() || !String(c.quartier).trim())) { go('/livraison'); return '<div class="pad">Complète les informations de livraison…</div>'; }
   if (!allowedPay(c.mode).includes(c.pay)) c.pay = 'momo';
   const t = cartTotals(S.cart, S.settings, 0);
   const opts = allowedPay(c.mode);
@@ -86,7 +88,6 @@ routes.paiement = async () => {
     </div><div class="bar" style="bottom:90px"><button class="btn" data-act="submitOrder">Valider la commande</button></div>`;
 };
 handlers.setPay = (el) => { S.checkout.pay = el.dataset.v; persist(); render(true); };
-handlers.setWho = (el) => { S.checkout.who = el.dataset.v; persist(); render(true); };
 
 handlers.submitOrder = () => once('order', async () => {
   const c = S.checkout, cart = S.cart;
@@ -111,7 +112,6 @@ handlers.submitOrder = () => once('order', async () => {
   }
   go('/confirmation/' + orderId);
 });
-async function loadFeeCredit() { const { data } = await sb.from('my_credit').select('*').maybeSingle(); S.credit = (data && data.fee_credit) || 0; }
 
 async function orderBundle(id) {
   const [o, items, opts, pays] = await Promise.all([
