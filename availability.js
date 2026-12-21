@@ -1,5 +1,5 @@
-import { S, sb, routes, NAVCONF, handlers, render } from './core.js?v=20261221c';
-import { esc } from './lib.js?v=20261221c';
+import { S, sb, routes, NAVCONF, handlers, render, persist, go, toast } from './core.js?v=20261221c';
+import { esc, fcfa } from './lib.js?v=20261221c';
 
 NAVCONF.home = 'catalogue';
 NAVCONF.items = [];
@@ -70,6 +70,7 @@ function cardMarkup(model) {
         <div class="availability-stock ${state.cls}"><span class="availability-dot"></span>${state.label}</div>
         <span class="availability-card-arrow" aria-hidden="true">↗</span>
       </div>
+      ${model.price_fcfa ? `<div class="availability-card-price">${fcfa(model.price_fcfa)}</div>` : ''}
       <div class="availability-qty">${quantityLabel(qty)}${size ? ` · pointure ${size}` : ''}</div>
     </div>
   </a>`;
@@ -171,6 +172,25 @@ routes.produit = async (id) => {
   }
   const variants = variantsFor(model.id);
   const photos = photosFor(model.id).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
+  if (!S.publicSelection || Number(S.publicSelection.modelId) !== Number(model.id)) {
+    const firstAvailable = variants.find((v) => Number(v.qty) > 0) || variants[0] || null;
+    S.publicSelection = { modelId: Number(model.id), color: firstAvailable ? firstAvailable.color : (variants[0] && variants[0].color) || '', size: firstAvailable ? Number(firstAvailable.size) : null, qty: 1 };
+  }
+  const selection = S.publicSelection;
+  const colorRows = variants.filter((v) => v.color === selection.color).sort((a, b) => Number(a.size) - Number(b.size));
+  const selectedVariant = colorRows.find((v) => Number(v.size) === Number(selection.size));
+  const selectedQty = selectedVariant ? Math.max(0, Number(selectedVariant.qty) || 0) : 0;
+  const purchasable = !!selectedVariant && selectedQty > 0 && Number(model.price_fcfa) > 0;
+  const purchaseMarkup = `<section class="availability-purchase">
+    <div class="availability-purchase-top"><div><span class="availability-filter-label">Prix</span><strong>${model.price_fcfa ? fcfa(model.price_fcfa) : 'Prix à confirmer'}</strong></div><span class="availability-stock ${selectedQty > 0 ? availability(selectedQty).cls : 'out'}"><span class="availability-dot"></span>${selectedQty > 0 ? quantityLabel(selectedQty) : 'Indisponible'}</span></div>
+    <div class="availability-filter-label">Couleur</div>
+    <div class="availability-chips">${colors.map((c) => `<button class="availability-chip ${c === selection.color ? 'active' : ''}" data-act="publicSelectColor" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    <div class="availability-filter-label" style="margin-top:12px">Pointure</div>
+    <div class="availability-chips">${colorRows.map((v) => `<button class="availability-chip ${Number(v.size) === Number(selection.size) ? 'active' : ''}" ${Number(v.qty) <= 0 ? 'disabled' : ''} data-act="publicSelectSize" data-v="${Number(v.size)}">${Number(v.size)} ${Number(v.qty) <= 0 ? '· Épuisé' : ''}</button>`).join('')}</div>
+    <div class="availability-purchase-bottom"><div class="availability-qty-control"><button data-act="publicQtyDec" aria-label="Diminuer">−</button><strong>${selection.qty}</strong><button data-act="publicQtyInc" aria-label="Augmenter">+</button></div>
+    <button class="availability-add-cart" data-act="addPublicCart" ${purchasable ? '' : 'disabled'}>Ajouter au panier</button></div>
+    <small>La disponibilité sera vérifiée à nouveau au moment de la validation.</small>
+  </section>`;
   const colors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
   const qty = totalFor(model.id);
   const state = availability(qty);
@@ -214,6 +234,7 @@ routes.produit = async (id) => {
           <small>Quantité disponible dans le stock unique OFFSTEP.</small>
         </div>
         ${model.description ? `<p class="availability-description">${esc(model.description)}</p>` : ''}
+        ${purchaseMarkup}
         <div class="availability-variants-head"><h2>Couleurs & pointures</h2><p>Consulte le stock disponible pour chaque déclinaison.</p></div>
         ${grouped || '<div class="availability-empty">Les pointures ne sont pas encore renseignées pour ce modèle.</div>'}
       </div>
@@ -223,4 +244,34 @@ routes.produit = async (id) => {
 handlers.publicPhoto = async (el) => {
   S.publicPhotoIndex = Number(el.dataset.v) || 0;
   await render(true);
+};
+
+handlers.publicSelectColor = async (el) => {
+  const rows = variantsFor(S.publicSelection.modelId).filter((v) => v.color === el.dataset.v).sort((a, b) => Number(a.size) - Number(b.size));
+  const first = rows.find((v) => Number(v.qty) > 0) || rows[0];
+  S.publicSelection.color = el.dataset.v;
+  S.publicSelection.size = first ? Number(first.size) : null;
+  S.publicSelection.qty = 1;
+  await render(true);
+};
+handlers.publicSelectSize = async (el) => { S.publicSelection.size = Number(el.dataset.v); S.publicSelection.qty = 1; await render(true); };
+handlers.publicQtyInc = async () => {
+  const v = variantsFor(S.publicSelection.modelId).find((x) => x.color === S.publicSelection.color && Number(x.size) === Number(S.publicSelection.size));
+  S.publicSelection.qty = Math.min(Math.max(1, Number(v && v.qty) || 1), Number(S.publicSelection.qty || 1) + 1);
+  await render(true);
+};
+handlers.publicQtyDec = async () => { S.publicSelection.qty = Math.max(1, Number(S.publicSelection.qty || 1) - 1); await render(true); };
+handlers.addPublicCart = () => {
+  const model = all().models.find((m) => Number(m.id) === Number(S.publicSelection.modelId));
+  const v = variantsFor(S.publicSelection.modelId).find((x) => x.color === S.publicSelection.color && Number(x.size) === Number(S.publicSelection.size));
+  const qty = Math.max(1, Number(S.publicSelection.qty) || 1);
+  if (!model || !v || Number(v.qty) < qty || !Number(model.price_fcfa)) throw new Error('Cette pointure n’est plus disponible.');
+  const existing = S.cart.items.find((x) => Number(x.variantId) === Number(v.id));
+  if (existing) existing.qty = Math.min(Number(v.qty), existing.qty + qty);
+  else S.cart.items.push({ variantId: v.id, modelId: model.id, name: model.name, color: v.color, size: Number(v.size), qty, price: Number(model.price_fcfa) });
+  persist();
+  const count = document.getElementById('cartCount');
+  if (count) { count.textContent = S.cart.items.reduce((n, x) => n + Number(x.qty || 0), 0); count.hidden = false; }
+  toast('Paire ajoutée au panier');
+  go('/panier');
 };
