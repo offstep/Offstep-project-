@@ -1,7 +1,7 @@
-import { sb, S, routes, handlers, persist, go, render, toast, view } from './core.js?v=20261221d';
-import { esc, fcfa, label, fmtDate, cartTotals, uuid } from './lib.js?v=20261221d';
-import { showLogin, startSession } from './auth.js?v=20261221d';
-import { orderBundle, momoPanel } from './checkout.js?v=20261221d';
+import { sb, S, routes, handlers, persist, go, render, toast, view } from './core.js?v=20261221e';
+import { esc, fcfa, label, fmtDate, cartTotals, uuid } from './lib.js?v=20261221e';
+import { showLogin, startSession } from './auth.js?v=20261221e';
+import { orderBundle, momoPanel } from './checkout.js?v=20261221e';
 
 const catalog = () => S.publicCatalogue || { models: [], variants: [], photos: [] };
 async function ensurePublicCatalogue() {
@@ -143,6 +143,7 @@ for (const name of ['livraison', 'paiement', 'confirmation']) {
 }
 
 routes.commandes = () => protectedPage(async () => {
+  await ensurePublicCatalogue();
   const [orders, items] = await Promise.all([
     sb.from('my_orders').select('*').order('created_at', { ascending: false }),
     sb.from('my_order_items').select('*'),
@@ -165,6 +166,7 @@ routes.commandes = () => protectedPage(async () => {
 });
 
 routes.commande = (id) => protectedPage(async () => {
+  await ensurePublicCatalogue();
   const b = await orderBundle(Number(id));
   const { order, items, pay, courier } = b;
   const lines = items.map((i) => {
