@@ -1,6 +1,6 @@
-import { sb, S, handlers, view, toast } from './core.js?v=20261221g';
-import { esc, friendlyError } from './lib.js?v=20261221g';
-import { loadAccount } from './core.js?v=20261221g';
+import { sb, S, handlers, view, toast } from './core.js?v=20261221h';
+import { esc, friendlyError } from './lib.js?v=20261221h';
+import { loadAccount } from './core.js?v=20261221h';
 
 const val = (id) => (document.getElementById(id) || {}).value || '';
 
