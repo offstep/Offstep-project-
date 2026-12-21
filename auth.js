@@ -57,7 +57,7 @@ export async function startSession() {
   const { data: prof } = await sb.from('profiles').select('*').eq('auth_user_id', data.session.user.id).maybeSingle();
   if (!prof || !prof.active) { notice('Compte indisponible', 'Ce compte est désactivé. Contactez OFFSTEP.'); return false; }
   S.profile = prof;
-  if (prof.role !== 'client') {
+  if (prof.role !== 'revendeur') {
     notice('Compte administration', 'Ce compte n’est pas un compte client. Utilisez l’application <b>Administration</b> ou <b>OFFSTEP NOTES</b>.',
       '<a class="btn" style="margin-top:16px;display:flex;align-items:center;justify-content:center" href="./admin.html">Administration</a><a class="btn2" style="margin-top:10px;display:flex;align-items:center;justify-content:center" href="./notes.html">OFFSTEP NOTES</a>');
     return false;
