@@ -631,3 +631,46 @@ begin
 end
 $function$
 ;
+
+
+-- Keep customer cancellation compatible with the audit helper.
+CREATE OR REPLACE FUNCTION public.cancel_order(p_order bigint, p_reason text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare ord orders%rowtype; it record; v_cfee int; v_kept int := 0; v_credit int := 0; v_paid boolean;
+begin
+  select * into ord from orders where id = p_order for update;
+    if not found then raise exception 'Commande introuvable'; end if;
+      if not (ord.reseller_id = me_id() or me_can('commandes')) then raise exception 'Commande introuvable'; end if;
+        if ord.status in ('annulee', 'refusee', 'terminee') then raise exception 'Commande non annulable'; end if;
+          if ord.delivery_status not in ('a_preparer', 'prete', 'en_attente_retrait') then
+              raise exception 'Commande déjà partie : contactez OFFSTEP';
+                end if;
+                  v_paid := ord.payment_status = 'paye';
+                    if v_paid then
+                        select coalesce((value #>> '{}')::int, 50) into v_cfee from settings where key = 'cancellation_fee';
+                            v_kept := least(ord.service_fee, v_cfee);
+                                v_credit := ord.service_fee - v_kept;
+                                  end if;
+                                    for it in
+                                        select variant_assigned as v, sum(qty)::int as q from order_items
+                                            where order_id = ord.id group by variant_assigned order by variant_assigned
+                                              loop
+                                                  perform apply_stock_movement(it.v, ord.boutique_id, it.q, 'correction', ord.id, me_id());
+                                                      insert into notes_entries (boutique_id, kind, variant_id, qty, source, client, author_id)
+                                                          values (ord.boutique_id, 'return', it.v, it.q, 'offstep_auto', 'Annulation N° ' || ord.number, me_id());
+                                                            end loop;
+                                                              update orders set status = 'annulee', delivery_status = 'annulee',
+                                                                       payment_status = case when v_paid then 'a_rembourser' else 'annule' end
+                                                                         where id = ord.id;
+                                                                           if v_credit > 0 then
+                                                                               update profiles set fee_credit = fee_credit + v_credit where id = ord.reseller_id;
+                                                                                 end if;
+                                                                                   perform public._audit_safe('cancel_order', jsonb_build_object('order', ord.id, 'reason', p_reason, 'kept', v_kept, 'credit', v_credit));
+                                                                                       return jsonb_build_object('refund', case when v_paid then ord.total - ord.service_fee else 0 end,
+                                                                                                                   'kept', v_kept, 'credit', v_credit);
+                                                                                                                   end $function$
+;
