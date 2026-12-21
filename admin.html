@@ -12,12 +12,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body class="admin-page">
 <div class="app">
-  <header class="hdr"><span class="hdr-s"><a class="ib" href="#/notifications" aria-label="Notifications"><span class="i3w" data-i3="bell"></span><span class="cbadge" id="notifBadge" hidden>0</span></a></span><span class="logo"><img src="./logo.png" alt="OFFSTEP" width="153" height="26"></span><div class="hdr-r"><span class="pill">Admin</span></div></header>
+  <header class="hdr admin-header">
+    <button class="admin-menu-toggle" type="button" data-act="menuToggle" aria-label="Ouvrir le menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <a class="logo" href="#/accueil" aria-label="OFFSTEP administration"><img src="./logo.png" alt="OFFSTEP" width="153" height="26"></a>
+    <div class="admin-header-actions"><a class="admin-notification" href="#/notifications" aria-label="Notifications"><span class="i3w" data-i3="bell"></span><span class="cbadge" id="notifBadge" hidden>0</span></a><span class="admin-role">ADMINISTRATION</span></div>
+  </header>
   <main id="view"><div class="loading mono">Chargement…</div></main>
 </div>
-<nav id="nav" class="nav glass" hidden></nav>
+<div class="admin-backdrop" data-act="menuClose" hidden></div><nav id="nav" class="nav admin-nav" aria-label="Navigation administration" hidden></nav>
 <div id="toast" role="status"></div>
 <script type="module" src="./fx.js"></script>
 <script type="module" src="./admin.js"></script>
