@@ -36,7 +36,7 @@ function availability(qty) {
   return { label: 'Disponible', cls: 'ok' };
 }
 function quantityLabel(qty) {
-  return qty > 0 ? `${qty} paire${qty > 1 ? 's' : ''} disponible${qty > 1 ? 's' : ''}` : 'Aucune paire disponible';
+  return qty > 0 ? \`\${qty} paire\${qty > 1 ? 's' : ''} disponible\${qty > 1 ? 's' : ''}\` : 'Aucune paire disponible';
 }
 function firstPhoto(id) {
   return photosFor(id).slice().sort((a, b) => (a.position || 0) - (b.position || 0))[0] || null;
@@ -44,88 +44,122 @@ function firstPhoto(id) {
 function photoMarkup(photo, alt, cls = '') {
   const url = photoUrl(photo && photo.url);
   return url
-    ? `<img class="${cls}" src="${esc(url)}" alt="${esc(alt)}" loading="lazy" decoding="async">`
-    : `<div class="availability-no-photo ${cls}">OFFSTEP</div>`;
+    ? \`<img class="\${cls}" src="\${esc(url)}" alt="\${esc(alt)}" loading="lazy" decoding="async">\`
+    : \`<div class="availability-no-photo \${cls}">OFFSTEP</div>\`;
+}
+function stackedPhotoMarkup(photo, alt) {
+  const url = photoUrl(photo && photo.url);
+  if (!url) return '<div class="availability-no-photo">OFFSTEP</div>';
+  return \`<img class="availability-card-bg" src="\${esc(url)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
+    <img class="availability-card-fg" src="\${esc(url)}" alt="\${esc(alt)}" loading="lazy" decoding="async">\`;
 }
 
 function cardMarkup(model) {
   const size = S.publicSize || null;
   const qty = totalFor(model.id, size);
   const state = availability(qty);
-  return `<a class="availability-card" href="#/produit/${model.id}">
-    <div class="availability-card-photo">${photoMarkup(firstPhoto(model.id), model.name)}</div>
-    <div class="availability-card-info">
-      <div class="availability-brand">${esc(model.brand || 'Sneakers')}</div>
-      <h2>${esc(model.name)}</h2>
-      <div class="availability-stock ${state.cls}"><span class="availability-dot"></span>${state.label}</div>
-      <div class="availability-qty">${quantityLabel(qty)}${size ? ` · pointure ${size}` : ''}</div>
+  const photo = firstPhoto(model.id);
+  return \`<a class="availability-card" href="#/produit/\${model.id}">
+    <div class="availability-card-photo">\${stackedPhotoMarkup(photo, model.name)}
+      <span class="availability-card-index">OFFSTEP SELECT</span>
     </div>
-  </a>`;
+    <div class="availability-card-info">
+      <div class="availability-brand">\${esc(model.brand || 'Sneakers')}</div>
+      <h2>\${esc(model.name)}</h2>
+      <div class="availability-card-bottom">
+        <div class="availability-stock \${state.cls}"><span class="availability-dot"></span>\${state.label}</div>
+        <span class="availability-card-arrow" aria-hidden="true">↗</span>
+      </div>
+      <div class="availability-qty">\${quantityLabel(qty)}\${size ? \` · pointure \${size}\` : ''}</div>
+    </div>
+  </a>\`;
 }
 
 function filteredModels() {
   const q = clean(S.publicQuery);
   return all().models.filter((m) => {
     const text = clean([m.name, m.brand, m.ref, m.description].join(' '));
-    const hasSize = !S.publicSize || variantsFor(m.id).some((v) => Number(v.size) === Number(S.publicSize));
+    const rows = variantsFor(m.id);
+    const hasSize = !S.publicSize || rows.some((v) => Number(v.size) === Number(S.publicSize));
+    const hasStock = !S.publicAvailableOnly || rows.some((v) => Number(v.qty) > 0 && (!S.publicSize || Number(v.size) === Number(S.publicSize)));
     return (!q || text.includes(q)) &&
       (!S.publicBrand || clean(m.brand) === clean(S.publicBrand)) &&
-      hasSize;
+      hasSize && hasStock;
   });
 }
 function gridMarkup() {
   const models = filteredModels();
-  if (!models.length) return '<div class="availability-empty">Aucune paire ne correspond à cette recherche.</div>';
+  if (!models.length) return '<div class="availability-empty"><strong>Aucun résultat pour le moment.</strong><p>Essaie une autre marque, une autre pointure ou enlève le filtre de disponibilité.</p><button class="availability-reset" data-act="publicReset">Réinitialiser les filtres</button></div>';
   return models.map(cardMarkup).join('');
 }
 function countLabel() {
   const n = filteredModels().length;
-  return `${n} modèle${n > 1 ? 's' : ''}`;
+  return \`\${n} modèle\${n > 1 ? 's' : ''}\`;
+}
+function filterMarkup(brands, sizes) {
+  return \`<div class="availability-toolbar">
+    <div class="availability-filter-block">
+      <div class="availability-filter-label">Marques</div>
+      <div class="availability-chips">
+        <button class="availability-chip \${!S.publicBrand ? 'active' : ''}" data-act="publicBrand" data-v="">Toutes</button>
+        \${brands.map((b) => \`<button class="availability-chip \${clean(S.publicBrand) === clean(b) ? 'active' : ''}" data-act="publicBrand" data-v="\${esc(b)}">\${esc(b)}</button>\`).join('')}
+      </div>
+    </div>
+    <div class="availability-filter-block">
+      <div class="availability-filter-label">Pointure</div>
+      <div class="availability-chips">
+        <button class="availability-chip \${!S.publicSize ? 'active' : ''}" data-act="publicSize" data-v="">Toutes</button>
+        \${sizes.map((n) => \`<button class="availability-chip \${Number(S.publicSize) === n ? 'active' : ''}" data-act="publicSize" data-v="\${n}">\${n}</button>\`).join('')}
+      </div>
+    </div>
+    <div class="availability-filter-actions">
+      <button class="availability-stock-filter \${S.publicAvailableOnly ? 'active' : ''}" data-act="publicAvailable" aria-pressed="\${!!S.publicAvailableOnly}">
+        <span class="availability-filter-check">\${S.publicAvailableOnly ? '✓' : ''}</span> Disponibles uniquement
+      </button>
+      <button class="availability-reset-link" data-act="publicReset">Effacer</button>
+    </div>
+  </div>\`;
 }
 
 routes.catalogue = async () => {
   await loadCatalogue();
   const brands = [...new Set(all().models.map((m) => m.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
   const sizes = [...new Set(all().variants.map((v) => Number(v.size)).filter((n) => n > 0))].sort((a, b) => a - b);
-  return `<section class="availability-page">
+  return \`<section class="availability-page">
     <div class="availability-hero">
-      <div class="availability-eyebrow">OFFSTEP · CATALOGUE</div>
-      <h1>La paire que tu cherches.<br><span>Son stock, en direct.</span></h1>
-      <p>Explore les modèles et vérifie les couleurs et pointures disponibles dans l'ensemble de nos boutiques.</p>
+      <div class="availability-eyebrow"><span class="availability-eyebrow-mark"></span> LE CATALOGUE OFFSTEP</div>
+      <h1>Trouve ta paire.<br><span>Vérifie son stock.</span></h1>
+      <p>Explore les modèles, compare les couleurs et consulte les pointures disponibles dans l’ensemble du réseau OFFSTEP.</p>
+      <a class="availability-hero-link" href="#availability-results">Explorer le catalogue <span aria-hidden="true">↓</span></a>
     </div>
-    <div class="availability-search-wrap">
-      <span aria-hidden="true">⌕</span>
-      <input class="availability-search" type="search" placeholder="Rechercher une paire, une marque…" aria-label="Rechercher une paire" value="${esc(S.publicQuery || '')}" data-input-act="publicSearch">
-    </div>
-    <div class="availability-filter-block">
-      <div class="availability-filter-label">Marques</div>
-      <div class="availability-chips">
-        <button class="availability-chip ${!S.publicBrand ? 'active' : ''}" data-act="publicBrand" data-v="">Toutes</button>
-        ${brands.map((b) => `<button class="availability-chip ${clean(S.publicBrand) === clean(b) ? 'active' : ''}" data-act="publicBrand" data-v="${esc(b)}">${esc(b)}</button>`).join('')}
+    <div class="availability-discovery" id="availability-results">
+      <div class="availability-search-wrap">
+        <span aria-hidden="true">⌕</span>
+        <input class="availability-search" type="search" placeholder="Nom d’une paire, marque, référence…" aria-label="Rechercher une paire" value="\${esc(S.publicQuery || '')}" data-input-act="publicSearch">
+        <span class="availability-search-hint">RECHERCHER</span>
       </div>
+      \${filterMarkup(brands, sizes)}
+      <div class="availability-results-head"><div><span class="availability-results-kicker">SÉLECTION OFFSTEP</span><strong id="availabilityCount">\${countLabel()}</strong></div><span>Disponibilité globale · Toutes boutiques</span></div>
+      <div class="availability-grid" id="availabilityGrid">\${gridMarkup()}</div>
+      <div class="availability-footnote"><span class="availability-footnote-mark"></span> Les disponibilités sont calculées à partir des stocks enregistrés et peuvent évoluer à tout moment.</div>
     </div>
-    <div class="availability-filter-block">
-      <div class="availability-filter-label">Pointure</div>
-      <div class="availability-chips">
-        <button class="availability-chip ${!S.publicSize ? 'active' : ''}" data-act="publicSize" data-v="">Toutes</button>
-        ${sizes.map((n) => `<button class="availability-chip ${Number(S.publicSize) === n ? 'active' : ''}" data-act="publicSize" data-v="${n}">${n}</button>`).join('')}
-      </div>
-    </div>
-    <div class="availability-results-head"><span id="availabilityCount">${countLabel()}</span><span>Stocks cumulés · toutes boutiques</span></div>
-    <div class="availability-grid" id="availabilityGrid">${gridMarkup()}</div>
-    <div class="availability-footnote">Disponibilité calculée à partir des stocks enregistrés. Elle peut évoluer à tout moment.</div>
-  </section>`;
+  </section>\`;
 };
 
-handlers.publicSearch = (el) => {
-  S.publicQuery = el.value;
+function refreshResults() {
   const grid = document.getElementById('availabilityGrid');
   const count = document.getElementById('availabilityCount');
   if (grid) grid.innerHTML = gridMarkup();
   if (count) count.textContent = countLabel();
-};
+}
+handlers.publicSearch = (el) => { S.publicQuery = el.value; refreshResults(); };
 handlers.publicBrand = async (el) => { S.publicBrand = el.dataset.v || ''; await render(true); };
 handlers.publicSize = async (el) => { S.publicSize = Number(el.dataset.v) || null; await render(true); };
+handlers.publicAvailable = async () => { S.publicAvailableOnly = !S.publicAvailableOnly; await render(true); };
+handlers.publicReset = async () => {
+  S.publicQuery = ''; S.publicBrand = ''; S.publicSize = null; S.publicAvailableOnly = false;
+  await render(true);
+};
 
 routes.produit = async (id) => {
   await loadCatalogue();
@@ -144,41 +178,47 @@ routes.produit = async (id) => {
   const mainPhoto = photos[activePhoto] || firstPhoto(model.id);
   const grouped = colors.map((color) => {
     const rows = variants.filter((v) => v.color === color).sort((a, b) => Number(a.size) - Number(b.size));
-    return `<section class="availability-color-group">
-      <h3>${esc(color)}</h3>
+    const colorQty = rows.reduce((sum, v) => sum + Math.max(0, Number(v.qty) || 0), 0);
+    const colorState = availability(colorQty);
+    return \`<section class="availability-color-group">
+      <div class="availability-color-head"><h3>\${esc(color)}</h3><span class="availability-stock \${colorState.cls}"><span class="availability-dot"></span>\${colorState.label}</span></div>
       <div class="availability-size-list">
-        ${rows.map((v) => {
+        \${rows.map((v) => {
           const n = Math.max(0, Number(v.qty) || 0);
           const s = availability(n);
-          return `<div class="availability-size-row">
-            <strong>${Number(v.size)}</strong>
-            <span class="availability-stock ${s.cls}"><span class="availability-dot"></span>${s.label}</span>
-            <small>${quantityLabel(n)}</small>
-          </div>`;
+          return \`<div class="availability-size-row">
+            <strong>\${Number(v.size)}</strong>
+            <span class="availability-stock \${s.cls}"><span class="availability-dot"></span>\${s.label}</span>
+            <small>\${quantityLabel(n)}</small>
+          </div>\`;
         }).join('')}
       </div>
-    </section>`;
+    </section>\`;
   }).join('');
-  return `<section class="availability-page availability-detail">
-    <a class="availability-back" href="#/catalogue">← Retour au catalogue</a>
-    <div class="availability-detail-gallery">
-      <div class="availability-main-photo">${photoMarkup(mainPhoto, model.name)}</div>
-      ${photos.length > 1 ? `<div class="availability-thumbs">${photos.map((p, i) => `<button class="availability-thumb ${i === activePhoto ? 'active' : ''}" data-act="publicPhoto" data-v="${i}" aria-label="Voir la photo ${i + 1}">${photoMarkup(p, '')}</button>`).join('')}</div>` : ''}
+  return \`<section class="availability-page availability-detail">
+    <a class="availability-back" href="#/catalogue"><span aria-hidden="true">←</span> Retour au catalogue</a>
+    <div class="availability-detail-layout">
+      <div class="availability-detail-gallery">
+        <div class="availability-main-photo">\${photoMarkup(mainPhoto, model.name)}</div>
+        \${photos.length > 1 ? \`<div class="availability-thumbs">\${photos.map((p, i) => \`<button class="availability-thumb \${i === activePhoto ? 'active' : ''}" data-act="publicPhoto" data-v="\${i}" aria-label="Voir la photo \${i + 1}">\${photoMarkup(p, '')}</button>\`).join('')}</div>\` : ''}
+      </div>
+      <div class="availability-detail-copy">
+        <div class="availability-detail-title">
+          <div class="availability-brand">\${esc(model.brand || 'Sneakers')}</div>
+          <h1>\${esc(model.name)}</h1>
+          \${model.ref ? \`<div class="availability-ref">Référence · \${esc(model.ref)}</div>\` : ''}
+        </div>
+        <div class="availability-total-card">
+          <div><span class="availability-filter-label">Disponibilité globale</span><strong class="availability-stock \${state.cls}"><span class="availability-dot"></span>\${state.label}</strong></div>
+          <b>\${quantityLabel(qty)}</b>
+          <small>Quantité cumulée dans toutes les boutiques OFFSTEP.</small>
+        </div>
+        \${model.description ? \`<p class="availability-description">\${esc(model.description)}</p>\` : ''}
+        <div class="availability-variants-head"><h2>Couleurs & pointures</h2><p>Consulte le stock disponible pour chaque déclinaison.</p></div>
+        \${grouped || '<div class="availability-empty">Les pointures ne sont pas encore renseignées pour ce modèle.</div>'}
+      </div>
     </div>
-    <div class="availability-detail-title">
-      <div class="availability-brand">${esc(model.brand || 'Sneakers')}</div>
-      <h1>${esc(model.name)}</h1>
-      ${model.ref ? `<div class="availability-ref">Référence · ${esc(model.ref)}</div>` : ''}
-    </div>
-    <div class="availability-total-card">
-      <div><span class="availability-filter-label">Disponibilité globale</span><strong class="availability-stock ${state.cls}"><span class="availability-dot"></span>${state.label}</strong></div>
-      <b>${quantityLabel(qty)}</b>
-      <small>Quantité cumulée dans toutes les boutiques OFFSTEP.</small>
-    </div>
-    ${model.description ? `<p class="availability-description">${esc(model.description)}</p>` : ''}
-    <div class="availability-variants-head"><h2>Couleurs et pointures</h2><p>Vérifie la disponibilité de chaque pointure.</p></div>
-    ${grouped || '<div class="availability-empty">Les pointures ne sont pas encore renseignées pour ce modèle.</div>'}
-  </section>`;
+  </section>\`;
 };
 handlers.publicPhoto = async (el) => {
   S.publicPhotoIndex = Number(el.dataset.v) || 0;
