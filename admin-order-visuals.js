@@ -17,13 +17,13 @@ export function shoePhotos(items, vs, photos, models) {
   return out;
 }
 export function summaryText({ o, w = {}, lines = [], bn = '' }) {
-  const L = [`OFFSTEP · Commande N° ${o.number}`, `Revendeur : ${[w.name, w.phone].filter(Boolean).join(' ')}`, 'Articles :', ...lines.map((x) => `- ${x}`), `Total : ${fcfa(o.total)}`];
+  const L = [`OFFSTEP · Commande N° ${o.number}`, `Client : ${[w.name, w.phone].filter(Boolean).join(' ')}`, 'Articles :', ...lines.map((x) => `- ${x}`), `Total : ${fcfa(o.total)}`];
   if (o.delivery_mode) L.push(`Livraison : ${o.delivery_mode}${o.quartier ? ' · ' + o.quartier : ''}`);
   if (o.address_hint) L.push(`Repère : ${o.address_hint}`);
   if (o.client_phone) L.push(`Client : ${o.client_phone}`);
   if (o.wished_time) L.push(`Heure souhaitée : ${o.wished_time}`);
   if (o.instructions) L.push(`Consignes : ${o.instructions}`);
-  if (bn) L.push(`Boutique : ${bn}`);
+  L.push('Point de vente : OFFSTEP');
   return L.join('\n');
 }
 export async function orderVisuals({ o, w, items, opts = [], vs, ms, pays = [], bn, vname }) {
