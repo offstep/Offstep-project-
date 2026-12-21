@@ -46,13 +46,14 @@ async function ensureCustomer() {
 }
 function profileMarkup() {
   const p = S.profile || {};
+  const back = p.profile_completed_at ? '<a class="availability-back" href="#/compte">← Retour au compte</a>' : '<a class="availability-back" href="#/panier">← Retour au panier</a>';
   S.profileEdit = S.profileEdit || {
     last_name: p.last_name || '',
     first_name: p.first_name || '',
     phone: p.phone || '',
   };
   return `<section class="availability-cart-page">
-    <a class="availability-back" href="#/compte">← Retour au compte</a>
+    ${back}
     <div class="availability-eyebrow">COMPTE CLIENT OFFSTEP</div>
     <h1 style="font-size:clamp(32px,6vw,52px);letter-spacing:-.05em">Tes informations</h1>
     <p style="color:var(--off-muted);line-height:1.6">Complète tes coordonnées pour sécuriser ta commande et permettre à OFFSTEP de te contacter.</p>
