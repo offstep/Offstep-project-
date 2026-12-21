@@ -130,7 +130,7 @@ routes.commande = async (id) => {
     <div class="sec">Articles</div>
     <div class="glass" style="padding:6px 18px">${items.map((i) => `<div class="kv"><span>Demandé : ${esc(vname(i.variant_requested))}${i.substituted ? `<br><b>À sortir : ${esc(vname(i.variant_assigned))}</b> <span class="tag dark">Remplacement</span>` : ''}</span><b>× ${i.qty}</b></div>`).join('')}${opts.map((x) => `<div class="kv"><span>${esc(x.kind)} ${esc(x.color || '')} ${esc(x.subtype || '')}</span><b>× ${x.qty}</b></div>`).join('')}<div class="kv"><span>Carton</span><b>${o.carton ? 'Oui' : 'Non'}</b></div></div>
     <div class="sec">Livraison</div>
-    <div class="glass" style="padding:6px 18px"><div class="kv"><span>Revendeur</span><b>${esc(w.name || '')} ${esc(w.phone || '')}</b></div><div class="kv"><span>Mode</span><b>${esc(label('mode', o.delivery_mode))}</b></div><div class="kv"><span>Boutique</span><b>${esc(bn)}</b></div>${o.quartier ? `<div class="kv"><span>Quartier</span><b>${esc(o.quartier)}</b></div>` : ''}${o.client_phone ? `<div class="kv"><span>Client</span><b>${esc(o.client_phone)}</b></div>` : ''}${o.wished_time ? `<div class="kv"><span>Horaire</span><b>${esc(String(o.wished_time).slice(0, 5))}</b></div>` : ''}${o.address_hint ? `<div class="kv"><span>Repère</span><b>${esc(o.address_hint)}</b></div>` : ''}${o.instructions ? `<div class="kv"><span>Précisions</span><b>${esc(o.instructions)}</b></div>` : ''}</div>
+    <div class="glass" style="padding:6px 18px"><div class="kv"><span>Client</span><b>${esc(w.name || '')} ${esc(w.phone || '')}</b></div><div class="kv"><span>Mode</span><b>${esc(label('mode', o.delivery_mode))}</b></div><div class="kv"><span>Boutique</span><b>${esc(bn)}</b></div>${o.quartier ? `<div class="kv"><span>Quartier</span><b>${esc(o.quartier)}</b></div>` : ''}${o.client_phone ? `<div class="kv"><span>Client</span><b>${esc(o.client_phone)}</b></div>` : ''}${o.wished_time ? `<div class="kv"><span>Horaire</span><b>${esc(String(o.wished_time).slice(0, 5))}</b></div>` : ''}${o.address_hint ? `<div class="kv"><span>Repère</span><b>${esc(o.address_hint)}</b></div>` : ''}${o.instructions ? `<div class="kv"><span>Précisions</span><b>${esc(o.instructions)}</b></div>` : ''}</div>
     <div class="mono" style="margin:14px 0 6px">Statut de livraison</div>
     <div class="chips" style="flex-wrap:wrap">${DELIV.map((s) => `<button class="chip" aria-pressed="${o.delivery_status === s}" data-act="setDelivery" data-order="${o.id}" data-v="${s}">${esc(label('livraison', s))}</button>`).join('')}</div>
     <div class="sec">Paiement</div>
@@ -206,7 +206,7 @@ routes.stocks = async () => {
     ${title('Inventaire', 'Vue globale des stocks · mise à jour en direct')}
     <a href="#/historique" class="btn2" style="display:inline-flex;margin-top:12px">Voir l'historique des mouvements ↗</a>
     <div class="grid2" style="margin-top:16px">
-      ${kpi('Paires en stock', units.toLocaleString('fr-FR'), 'Toutes boutiques')}
+      ${kpi('Paires en stock', units.toLocaleString('fr-FR'), 'Stock unique OFFSTEP')}
       ${kpi('Variantes épuisées', empty, 'À réapprovisionner')}
       ${kpi('Stocks limités', low, '1 à 2 paires')}
       ${kpi('Modèles suivis', ms.length, 'Catalogue interne')}
@@ -300,7 +300,7 @@ routes.historique = async () => {
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:6px 12px;margin:9px 0 0 50px">
               <span class="tag">${esc(reasons[r.reason] || r.reason || 'Mouvement')}</span>
-              <span class="t2">Boutique #${esc(String(r.boutique_id))}</span>
+              <span class="t2">Stock unique OFFSTEP</span>
               <span class="t2">${esc(r.author || 'Utilisateur')}</span>
               <span class="t2">${esc(date(r.created_at))}</span>
             </div>
@@ -314,7 +314,7 @@ routes.historique = async () => {
 // ───────── Produits
 routes.produits = async () => {
   const ms = must(await sb.from('models').select('*').order('name'));
-  return `<div class="pad">${back('plus')}${title('Produits et<br>variantes', 'Ce que voient les revendeurs')}
+  return `<div class="pad">${back('plus')}${title('Produits et<br>variantes', 'Catalogue public OFFSTEP')}
     <div class="stack" style="margin-top:16px">${ms.map((m) => `<a class="glass" style="padding:16px;display:block" href="#/produit/${m.id}"><div class="row"><b>${esc(m.name)}</b><span class="tag ${m.published ? 'dark' : ''}">${m.published ? 'Publié' : 'Masqué'}</span></div><div style="font-size:13px;color:#667085;margin-top:4px">Réf. ${esc(m.ref || '—')} · ${fcfa(m.price_fcfa)}</div></a>`).join('') || '<div class="glass" style="padding:18px">Aucun modèle.</div>'}</div>
     <div class="bar row" style="bottom:90px;gap:8px"><a class="btn2" style="flex:1;display:flex;align-items:center;justify-content:center" href="#/produit/new">Un modèle</a><a class="btn" style="flex:1.4;display:flex;align-items:center;justify-content:center" href="#/import">Importer du stock</a></div></div>`;
 };
@@ -340,7 +340,7 @@ routes.produit = async (id) => {
     <label class="mono" for="e_description">Description</label><textarea class="inp" id="e_description" style="height:90px;padding:14px 16px;resize:none" data-bind="edit.description">${esc(e.description)}</textarea>
     <div class="glass" style="margin-top:14px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;min-height:64px"><div><div class="t1">Publié</div><div class="t2">Visible dans le catalogue</div></div><button class="chip" aria-pressed="${e.published}" data-act="togglePub">${e.published ? 'Oui' : 'Non'}</button></div>
     <div class="sec">Ajouter des variantes</div>
-    <div style="font-size:13px;color:#667085;line-height:1.4">Séparez par des virgules. Chaque couleur × pointure crée une variante, à 0 en stock dans les 3 boutiques.</div>
+    <div style="font-size:13px;color:#667085;line-height:1.4">Séparez par des virgules. Chaque couleur × pointure crée une variante, à 0 dans le stock unique.</div>
     ${fld('colors', 'Couleurs (ex : Noir, Blanc)')}${fld('sizes', 'Pointures (ex : 40, 41, 42)')}
     ${vars.length ? `<div style="font-size:13px;color:#667085;margin-top:10px">${vars.length} variante(s) existante(s) : ${[...new Set(vars.map((v) => v.color))].map(esc).join(', ')}</div>` : ''}
     ${isNew ? '<div style="font-size:13px;color:#667085;margin-top:14px">Enregistrez le modèle pour ajouter des photos.</div>' : photoManager(photos, vars, e)}${isNew ? '' : (setSplitVars(vars), splitSection(vars))}
@@ -444,7 +444,7 @@ handlers.delColor = (el) => once('col', async () => { must(await sb.from('colors
 routes.livreurs = async () => {
   const rows = must(await sb.from('couriers').select('*').order('name'));
   if (!S.nc) S.nc = { name: '', whatsapp: '', zones: '' };
-  return `<div class="pad">${back('plus')}${title('Livreurs', 'Proposés aux revendeurs')}
+  return `<div class="pad">${back('plus')}${title('Livreurs', 'Services de livraison OFFSTEP')}
     <div class="stack" style="margin-top:16px">${rows.map((c) => `<div class="glass" style="padding:16px"><div class="row"><div><b>${esc(c.name)}</b><div style="font-size:13px;color:#667085;margin-top:2px">${esc(c.whatsapp)} · ${esc((c.zones || []).join(', '))}</div></div><button class="chip" aria-pressed="${c.active}" data-act="toggleCourier" data-v="${c.id}" data-cur="${c.active}">${c.active ? 'Actif' : 'Inactif'}</button></div></div>`).join('') || '<div class="glass" style="padding:18px">Aucun livreur.</div>'}</div>
     <div class="sec">Ajouter un livreur</div>
     <label class="mono" for="n1">Nom</label><input class="inp" id="n1" value="${esc(S.nc.name)}" data-bind="nc.name">
@@ -474,8 +474,8 @@ routes.reversements = async () => {
 // ───────── Plus
 routes.plus = async () => `<div class="pad">${title('Plus', 'Gestion de la plateforme')}
   <div class="glass" style="padding:0 18px;margin-top:16px">
-    ${[['produits', 'Produits et variantes', 'Modèles, couleurs, pointures, photos'], ['livreurs', 'Livreurs', 'Ajouter et gérer les livreurs'], ['reversements', 'Reversements', 'Sommes encaissées par les livreurs'], ['couleurs', 'Couleurs', 'Teintes des pastilles'], ['vitrine', 'Vitrine', 'Accueil des revendeurs'], ['categories', 'Catégories', 'Marques et catégories, classées automatiquement'], ['inscriptions', 'Inscriptions', 'Demandes de nouveaux revendeurs']].map(([k, t, d], i) => `<a class="row" style="min-height:72px;${i ? 'border-top:1px solid rgba(10,12,20,.07)' : ''}" href="#/${k}"><span><span class="t1">${t}</span><span class="t2">${d}</span></span><span>›</span></a>`).join('')}
-    ${[['Revendeurs', 'Comptes et abonnements'], ['Zones et frais de livraison', 'Quartiers et tarifs'], ['Utilisateurs et horaires', 'Boutiques, administrateurs, équipe'], ['Réglages', 'Prix, bêta, priorité de substitution']].map(([t, d]) => `<div class="row" style="min-height:72px;border-top:1px solid rgba(10,12,20,.07);opacity:.5"><span><span class="t1">${t}</span><span class="t2">${d} · bientôt</span></span></div>`).join('')}</div>
+    ${[['produits', 'Produits et variantes', 'Modèles, couleurs, pointures, photos'], ['livreurs', 'Livreurs', 'Ajouter et gérer les livreurs'], ['reversements', 'Reversements', 'Sommes encaissées par les livreurs'], ['couleurs', 'Couleurs', 'Teintes des pastilles'], ['vitrine', 'Vitrine', 'Accueil du catalogue OFFSTEP'], ['categories', 'Catégories', 'Marques et catégories, classées automatiquement'], ['inscriptions', 'Inscriptions', 'Demandes de compte']].map(([k, t, d], i) => `<a class="row" style="min-height:72px;${i ? 'border-top:1px solid rgba(10,12,20,.07)' : ''}" href="#/${k}"><span><span class="t1">${t}</span><span class="t2">${d}</span></span><span>›</span></a>`).join('')}
+    ${[['Zones et frais de livraison', 'Quartiers et tarifs'], ['Utilisateurs et horaires', 'Administrateurs et équipe'], ['Réglages', 'Prix et priorité de substitution']].map(([t, d]) => `<div class="row" style="min-height:72px;border-top:1px solid rgba(10,12,20,.07);opacity:.5"><span><span class="t1">${t}</span><span class="t2">${d} · bientôt</span></span></div>`).join('')}</div>
   <button class="btn2" style="margin-top:22px" data-act="logout">Se déconnecter</button></div>`;
 
 // ───────── Import du stock par bloc de texte
