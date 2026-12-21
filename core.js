@@ -44,15 +44,12 @@ export async function once(key, fn) {
 }
 
 export async function loadAccount() {
-  const [st, sub, cr] = await Promise.all([
-    sb.from('public_settings').select('*'),
-    sb.from('subscriptions').select('*').eq('status', 'active').order('id', { ascending: false }).limit(5),
-    sb.from('my_credit').select('*').maybeSingle(),
-  ]);
+  const { data, error } = await sb.from('public_settings').select('*');
+  if (error) throw error;
   S.settings = {};
-  (st.data || []).forEach((r) => { S.settings[r.key] = r.value; });
-  S.sub = (sub.data || []).find((x) => planActive(x)) || null;
-  S.credit = (cr.data && cr.data.fee_credit) || 0;
+  (data || []).forEach((r) => { S.settings[r.key] = r.value; });
+  S.sub = null;
+  S.credit = 0;
 }
 
 const NAV = [
