@@ -22,7 +22,7 @@ async function blocked() {
   const g = G();
   if (g.done) return false;
   try { await load(); } catch { return false; }
-  if (g.role && g.role !== 'client') { g.done = true; return false; }
+  if (g.role && g.role !== 'revendeur') { g.done = true; return false; }
   g.done = g.completed;
   return !g.done;
 }
