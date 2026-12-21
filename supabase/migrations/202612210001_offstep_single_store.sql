@@ -1,0 +1,245 @@
+-- OFFSTEP single-store compatibility migration
+-- The application now exposes one global inventory and one pickup location.
+-- Legacy boutique_id columns remain temporarily to avoid breaking historical
+-- ledgers and dependent views; every stock mutation is normalized to ID 1.
+
+CREATE OR REPLACE FUNCTION public.apply_stock_movement(p_variant integer, p_boutique integer, p_delta integer, p_reason text, p_ref bigint DEFAULT NULL::bigint, p_author uuid DEFAULT NULL::uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+                                          declare v_new int;
+                                          begin
+                                            p_boutique := 1;
+                                            insert into stock (variant_id, boutique_id, qty) values (p_variant, p_boutique, p_delta)
+                                              on conflict (variant_id, boutique_id) do update set qty = stock.qty + excluded.qty
+                                                returning qty into v_new;
+
+                                                  insert into stock_movements (variant_id, boutique_id, delta, reason, ref_id, author_id)
+                                                    values (p_variant, p_boutique, p_delta, p_reason, p_ref, p_author);
+
+                                                      return v_new;
+                                                      end $function$
+
+
+CREATE OR REPLACE FUNCTION public.adjust_stock(p_variant integer, p_boutique integer, p_mode text, p_qty integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+                                                                                        declare cur int; d int;
+                                                                                        begin
+                                                                                          p_boutique := 1;
+                                                                                          if not me_can('stock') then raise exception 'Droit stock requis'; end if;
+                                                                                            if p_mode not in ('add', 'remove', 'set') then raise exception 'Mode inconnu : %', p_mode; end if;
+                                                                                              if p_qty < 0 then raise exception 'Quantité négative interdite'; end if;
+                                                                                                select qty into cur from stock
+                                                                                                  where variant_id = p_variant and boutique_id = p_boutique for update;
+                                                                                                    cur := coalesce(cur, 0);
+                                                                                                      d := case p_mode when 'add' then p_qty when 'remove' then -p_qty else p_qty - cur end;
+                                                                                                        if d = 0 then return cur; end if;
+                                                                                                          return apply_stock_movement(p_variant, p_boutique, d, 'adjustment', null, me_id());
+                                                                                                          end $function$
+
+
+CREATE OR REPLACE FUNCTION public.import_stock(p_boutique integer, p_mode text, p_data jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+                      declare
+                        m jsonb; c jsonb; z jsonb; v_model int; v_var int; v_cur int; v_target int; v_price int; v_rc int; v_sib int; n_same int;
+                          n_models int := 0; n_new int := 0; n_sep int := 0; n_var int := 0; n_units int := 0;
+                          begin
+                            p_boutique := 1;
+                            if not (me_can('produits') and me_can('stock')) then raise exception 'Droits produits et stock requis'; end if;
+                              if p_mode not in ('add', 'set') then raise exception 'Mode inconnu'; end if;
+                                
+                                  for m in select value from jsonb_array_elements(p_data) loop
+                                      v_price := nullif(m ->> 'price', '')::int; v_model := null;
+                                          select min(id), count(*) into v_sib, n_same from models where lower(name) = lower(m ->> 'name');
+                                              if v_price is not null then
+                                                    select id into v_model from models where lower(name) = lower(m ->> 'name') and price_fcfa = v_price order by id limit 1;
+                                                        elsif n_same = 1 then v_model := v_sib;
+                                                            elsif n_same > 1 then raise exception 'Plusieurs modèles « % » ont des prix différents : indiquez le prix', m ->> 'name';
+                                                                end if;
+                                                                    if v_model is null then
+                                                                          if v_price is null then raise exception 'Prix requis pour le nouveau modèle %', m ->> 'name'; end if;
+                                                                                insert into models (name, ref, category, price_fcfa, published)
+                                                                                      values (m ->> 'name', nullif(m ->> 'ref', ''), coalesce(nullif(m ->> 'category', ''), (select category from models where id = v_sib)), v_price, false)
+                                                                                            returning id into v_model;
+                                                                                                  n_new := n_new + 1;
+                                                                                                        if v_sib is not null then                       -- même nom, autre prix : modèle séparé qui reprend marque, catégorie et photos
+                                                                                                                n_sep := n_sep + 1;
+                                                                                                                        begin update models set category_id = (select category_id from models where id = v_sib) where id = v_model; exception when others then null; end;
+                                                                                                                                begin insert into model_photos (model_id, color, url, thumb_url, position) select v_model, color, url, thumb_url, position from model_photos where model_id = v_sib; exception when others then null; end;
+                                                                                                                                      end if;
+                                                                                                                                          end if;
+                                                                                                                                              n_models := n_models + 1;
+                                                                                                                                                  for c in select value from jsonb_array_elements(m -> 'colors') loop
+                                                                                                                                                        if nullif(c ->> 'hex', '') is not null then
+                                                                                                                                                                insert into colors (name, hex) values (c ->> 'name', c ->> 'hex') on conflict (name) do update set hex = excluded.hex;
+                                                                                                                                                                      end if;
+                                                                                                                                                                            for z in select value from jsonb_array_elements(c -> 'sizes') loop
+                                                                                                                                                                                    if (z ->> 'qty')::int < 0 then raise exception 'Quantité négative'; end if;
+                                                                                                                                                                                            insert into variants (model_id, color, size) values (v_model, c ->> 'name', (z ->> 'size')::int) on conflict (model_id, color, size) do nothing;
+                                                                                                                                                                                                    get diagnostics v_rc = row_count;
+                                                                                                                                                                                                            n_var := n_var + v_rc;
+                                                                                                                                                                                                                    select id into v_var from variants where model_id = v_model and color = c ->> 'name' and size = (z ->> 'size')::int;
+                                                                                                                                                                                                                            v_cur := coalesce((select qty from stock where variant_id = v_var and boutique_id = p_boutique), 0);
+                                                                                                                                                                                                                                    v_target := case p_mode when 'add' then v_cur + (z ->> 'qty')::int else (z ->> 'qty')::int end;
+                                                                                                                                                                                                                                            if v_target <> v_cur then perform apply_stock_movement(v_var, p_boutique, v_target - v_cur, 'adjustment', null, me_id()); end if;
+                                                                                                                                                                                                                                                    n_units := n_units + (z ->> 'qty')::int;
+                                                                                                                                                                                                                                                          end loop;
+                                                                                                                                                                                                                                                              end loop;
+                                                                                                                                                                                                                                                                end loop;
+                                                                                                                                                                                                                                                                  insert into audit_log (who, what, payload) values (me_id(), 'import_stock', jsonb_build_object('models', n_models, 'variants', n_var, 'units', n_units, 'separated', n_sep));
+                                                                                                                                                                                                                                                                    return jsonb_build_object('models', n_models, 'models_created', n_new, 'models_separated', n_sep, 'variants_created', n_var, 'units', n_units);
+                                                                                                                                                                                                                                                                    end $function$
+
+
+CREATE OR REPLACE FUNCTION public.place_order(p jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_me uuid := me_id();
+    v_b int := 1;
+      v_mode text := p ->> 'delivery_mode';
+        v_pm text := coalesce(p ->> 'payment_method', 'momo');
+          v_courier int := nullif(p ->> 'courier_id', '')::int;
+            v_sub subscriptions%rowtype;
+              v_fee int := 0; v_allow boolean; v_order bigint; v_num text;
+                v_item jsonb; v_shoes int := 0; v_review boolean := false;
+                  v_socks int; v_laces int; v_total int; r record; v_credit int; v_used int;
+                  begin
+                    if me_role() <> 'revendeur' then raise exception 'Réservé aux revendeurs'; end if;
+                      v_b := 1;
+                        if v_mode is null or v_mode not in ('retrait', 'mon_livreur', 'livreur') then raise exception 'Mode de livraison invalide'; end if;
+                          if v_mode = 'livreur' and (v_courier is null or coalesce(p ->> 'client_phone', '') = '') then
+                              raise exception 'Livreur et téléphone du client requis';
+                                end if;
+                                  if jsonb_array_length(coalesce(p -> 'items', '[]'::jsonb)) = 0 then raise exception 'Panier vide'; end if;
+
+                                    select * into v_sub from subscriptions
+                                      where reseller_id = v_me and status = 'active' and (plan = 'per_order' or ends_at >= current_date)
+                                        order by id desc limit 1;
+                                          if not found then raise exception 'Abonnement requis'; end if;
+                                            if v_sub.plan = 'per_order' then
+                                                select (value #>> '{}')::int into v_fee from settings where key = 'price_per_order';
+                                                  end if;
+                                                    if v_fee > 0 then
+                                                        -- crédit de frais (annulation précédente) : déduit des frais de service de cette commande
+                                                            select fee_credit into v_credit from profiles where id = v_me for update;
+                                                                v_used := least(coalesce(v_credit, 0), v_fee);
+                                                                    v_fee := v_fee - v_used;
+                                                                        if v_used > 0 then update profiles set fee_credit = fee_credit - v_used where id = v_me; end if;
+                                                                          end if;
+                                                                            select coalesce((value #>> '{}')::boolean, false) into v_allow from settings where key = 'allow_zero_stock';
+
+                                                                              insert into orders (reseller_id, boutique_id, delivery_mode, courier_id, quartier, client_phone,
+                                                                                                    address_hint, instructions, wished_time, carton, service_fee)
+                                                                                                      values (v_me, v_b, v_mode, v_courier, p ->> 'quartier', p ->> 'client_phone', p ->> 'address_hint',
+                                                                                                                p ->> 'instructions', nullif(p ->> 'wished_time', '')::time,
+                                                                                                                          coalesce((p ->> 'carton')::boolean, true), v_fee)
+                                                                                                                            returning id, number into v_order, v_num;
+
+                                                                                                                              for v_item in select value from jsonb_array_elements(p -> 'items') order by (value ->> 'variant')::int loop
+                                                                                                                                  select * into r from allocate_item(v_order, v_b, (v_item ->> 'variant')::int, (v_item ->> 'qty')::int, v_allow, v_me);
+                                                                                                                                      v_shoes := v_shoes + r.o_total;
+                                                                                                                                          v_review := v_review or r.o_review;
+                                                                                                                                            end loop;
+                                                                                                                                              select * into r from add_options(v_order, p -> 'options');
+                                                                                                                                                v_socks := r.o_socks; v_laces := r.o_laces;
+                                                                                                                                                  v_total := v_shoes + v_socks + v_laces + v_fee;
+
+                                                                                                                                                    update orders set shoes_total = v_shoes, socks_total = v_socks, laces_total = v_laces,
+                                                                                                                                                                        total = v_total, needs_review = v_review
+                                                                                                                                                                          where id = v_order;
+                                                                                                                                                                            insert into payments (kind, order_id, method, amount_expected) values ('order', v_order, v_pm, v_total);
+                                                                                                                                                                              if v_pm = 'livraison_livreur' and v_courier is not null then
+                                                                                                                                                                                  insert into courier_collections (order_id, courier_id, amount_expected) values (v_order, v_courier, v_total);
+                                                                                                                                                                                    end if;
+                                                                                                                                                                                      insert into notes_entries (boutique_id, kind, variant_id, qty, unit_price, channel, payment_method, source, client, author_id)
+                                                                                                                                                                                        select v_b, 'sale', oi.variant_assigned, oi.qty, oi.unit_price, 'offstep', v_pm, 'offstep_auto',
+                                                                                                                                                                                                 (select name from profiles where id = v_me), v_me
+                                                                                                                                                                                                   from order_items oi where oi.order_id = v_order;
+                                                                                                                                                                                                     insert into audit_log (who, what, payload) values (v_me, 'place_order', jsonb_build_object('order', v_order, 'total', v_total));
+                                                                                                                                                                                                       return jsonb_build_object('id', v_order, 'number', v_num, 'total', v_total);
+                                                                                                                                                                                                       end $function$
+
+
+CREATE OR REPLACE FUNCTION public.courier_message(p_order bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  ord orders%rowtype; v_txt text; it record; v_b_name text := 'OFFSTEP'; v_b_address text; v_pm text;
+    v_name text; v_phone text; v_wait text; v_photo text; v_pay text; v_op text; v_ct text;
+    begin
+      select * into ord from orders where id = p_order;
+        if not found or not (ord.reseller_id = me_id() or me_can('commandes')) then
+            raise exception 'Commande introuvable';
+              end if;
+                select value #>> '{}' into v_b_address from settings where key = 'offstep_address';
+                  select method into v_pm from payments where order_id = ord.id and kind = 'order' order by id limit 1;
+                    select p.name, p.phone into v_name, v_phone from profiles p where p.id = ord.reseller_id;
+                      select value #>> '{}' into v_wait from settings where key = 'courier_wait_minutes';
+                        select value #>> '{}' into v_op from settings where key = 'offstep_phone';
+
+                          v_txt := 'Commande ' || ord.number || E'\n';
+                            for it in
+                                select m.id as mid, m.name as mname, v.color, v.size, sum(i.qty)::int as q
+                                    from order_items i join variants v on v.id = i.variant_requested join models m on m.id = v.model_id
+                                        where i.order_id = ord.id group by m.id, m.name, v.color, v.size order by m.name, v.color, v.size
+                                          loop
+                                              v_txt := v_txt || '- ' || it.mname || ' · ' || it.color || ' · pointure ' || it.size || ' · x' || it.q || E'\n';
+                                                  if v_photo is null then
+                                                        select url into v_photo from model_photos
+                                                              where model_id = it.mid order by (color = it.color) desc nulls last limit 1;
+                                                                  end if;
+                                                                    end loop;
+                                                                      for it in
+                                                                          select kind, color, subtype, sum(qty)::int as q from order_options
+                                                                              where order_id = ord.id group by kind, color, subtype order by kind
+                                                                                loop
+                                                                                    v_txt := v_txt || '- ' || case it.kind when 'laces' then 'lacets' when 'socks_long' then 'chaussettes longues'
+                                                                                                         else 'chaussettes coupées' end
+                                                                                                                      || coalesce(' ' || it.color, '') || coalesce(' ' || it.subtype, '') || ' · x' || it.q || E'\n';
+                                                                                                                        end loop;
+                                                                                                                          v_txt := v_txt || 'Carton : ' || case when ord.carton then 'oui' else 'non' end || E'\n';
+                                                                                                                            v_txt := v_txt || 'Récupérer à : ' || v_b_name || coalesce(' (' || v_b_address || ')', '') || E'\n';
+                                                                                                                              v_ct := contacts_today(ord.boutique_id);
+                                                                                                                                if v_ct is not null then v_txt := v_txt || 'Contact boutique : ' || v_ct || E'\n'; end if;
+                                                                                                                                  v_txt := v_txt || 'Livrer à : ' || coalesce(ord.quartier, '') || coalesce(' · ' || ord.address_hint, '') || E'\n';
+                                                                                                                                    v_txt := v_txt || 'Client : ' || coalesce(ord.client_phone, '') || E'\n';
+                                                                                                                                      if ord.wished_time is not null then
+                                                                                                                                          v_txt := v_txt || 'Horaire : ' || to_char(ord.wished_time, 'HH24:MI') || E'\n';
+                                                                                                                                            end if;
+                                                                                                                                              if coalesce(ord.instructions, '') <> '' then
+                                                                                                                                                  v_txt := v_txt || 'Précisions : ' || ord.instructions || E'\n';
+                                                                                                                                                    end if;
+
+                                                                                                                                                      if v_pm = 'livraison_livreur' then
+                                                                                                                                                          v_pay := 'À ENCAISSER : ' || ord.total || ' FCFA. Dès que vous avez encaissé, contactez OFFSTEP immédiatement au '
+                                                                                                                                                                       || coalesce(v_op, '[numéro OFFSTEP]') || ', puis reversez la somme.';
+                                                                                                                                                                         elsif v_pm = 'livraison_client' then
+                                                                                                                                                                             v_pay := 'NE RIEN ENCAISSER. Attendre la confirmation de ' || coalesce(v_name, 'le revendeur')
+                                                                                                                                                                                          || ' (' || coalesce(v_phone, '') || '). Sans réponse après '
+                                                                                                                                                                                                       || coalesce(nullif(v_wait, ''), '[délai]') || ' min, appeler OFFSTEP.';
+                                                                                                                                                                                                         elsif ord.payment_status = 'paye' then
+                                                                                                                                                                                                             v_pay := 'DÉJÀ PAYÉ : ne rien encaisser.';
+                                                                                                                                                                                                               else
+                                                                                                                                                                                                                   v_pay := 'PAIEMENT EN VÉRIFICATION : ne rien encaisser, attendre la confirmation.';
+                                                                                                                                                                                                                     end if;
+                                                                                                                                                                                                                       return jsonb_build_object('text', v_txt || v_pay, 'photo', v_photo);
+                                                                                                                                                                                                                       end $function$
+
+
