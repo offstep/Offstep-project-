@@ -277,3 +277,8 @@ $function$;
 -- Transfers are no longer part of a one-store inventory.
 DROP FUNCTION IF EXISTS public.create_transfer(integer, integer, integer, integer, uuid, date);
 DROP TABLE IF EXISTS public.transfers;
+
+
+-- Regrouper l'équipe sur le point de vente unique sans perdre ses horaires.
+UPDATE public.staff_contacts SET boutique_id = 1 WHERE boutique_id IS DISTINCT FROM 1;
+UPDATE public.staff_schedule SET boutique_id = 1 WHERE boutique_id IS DISTINCT FROM 1;
