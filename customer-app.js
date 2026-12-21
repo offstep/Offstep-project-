@@ -52,7 +52,7 @@ function profileMarkup() {
     phone: p.phone || '',
   };
   return `<section class="availability-cart-page">
-    <a class="availability-back" href="#/panier">← Retour au panier</a>
+    <a class="availability-back" href="#/compte">← Retour au compte</a>
     <div class="availability-eyebrow">COMPTE CLIENT OFFSTEP</div>
     <h1 style="font-size:clamp(32px,6vw,52px);letter-spacing:-.05em">Tes informations</h1>
     <p style="color:var(--off-muted);line-height:1.6">Complète tes coordonnées pour sécuriser ta commande et permettre à OFFSTEP de te contacter.</p>
@@ -214,7 +214,7 @@ routes.compte = () => protectedPage(async () => {
   </section>`;
 });
 
-routes.profil = () => protectedPage(async () => profileMarkup());
+routes.profil = () => { S.pendingRoute = '/compte'; return protectedPage(async () => profileMarkup()); };
 handlers.saveCustomerProfile = async () => {
   const p = S.profileEdit || {};
   const nom = String(p.last_name || '').trim(), prenom = String(p.first_name || '').trim(), phone = String(p.phone || '').trim();
