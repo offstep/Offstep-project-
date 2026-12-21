@@ -68,6 +68,7 @@ export function renderNav(name) {
   if (cb) { const n = cartCount(S.cart); cb.textContent = n > 99 ? '99+' : n; cb.hidden = !n; }
   const nav = document.getElementById('nav');
   if (!nav) return;
+  if (!NAVCONF.items.length) { nav.hidden = true; nav.innerHTML = ''; return; }
   const active = NAVCONF.group[name] || name;
   nav.hidden = false;
   nav.innerHTML = NAVCONF.items.map(([k, l, p]) => { const n = NAVCONF.badge(k); return `<a href="#/${k}" class="${k === active ? 'on' : ''}">${(window.__icon3d && window.__icon3d(k, l)) || `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`}${l}${n ? `<span class="badge">${n}</span>` : ''}</a>`; }).join('');
@@ -85,6 +86,8 @@ export async function render(keepScroll = false) {
     view().innerHTML = `<div class="pad"><div class="glass" style="padding:18px">${esc(friendlyError(e.message))}</div></div>`;
   }
   renderNav(name);
+  const cartBadge = document.getElementById('cartCount');
+  if (cartBadge) { const count = cartCount(S.cart); cartBadge.textContent = count; cartBadge.hidden = !count; }
   window.scrollTo(0, keepScroll ? y : 0);
 }
 
