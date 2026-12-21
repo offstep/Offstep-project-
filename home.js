@@ -1,4 +1,4 @@
-// Lot D · Accueil du revendeur : sections composées dans l'administration (#/accueil)
+// Lot D · Accueil du client : sections composées dans l'administration (#/accueil)
 import { S, routes, handlers, view, render, NAVCONF, sb } from './core.js';
 import { ensureCatalogue } from './shop.js';
 import { esc } from './lib.js';
