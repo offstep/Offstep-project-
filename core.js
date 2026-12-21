@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
-import { esc, cartCount, friendlyError, planActive, colorCss } from './lib.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261221b';
+import { esc, cartCount, friendlyError, planActive, colorCss } from './lib.js?v=20261221b';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
