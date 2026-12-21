@@ -44,7 +44,7 @@ export const LABELS = {
   commande: { recue: 'Reçue', confirmee: 'Confirmée', terminee: 'Terminée', annulee: 'Annulée', refusee: 'Refusée' },
   livraison: { a_preparer: 'À préparer', prete: 'Prête', en_attente_retrait: 'En attente de retrait', en_cours: 'En cours de livraison', livree: 'Livrée', echouee: 'Échec de livraison', retour_en_cours: 'Retour en cours', retournee: 'Retournée', annulee: 'Annulée' },
   paiement: { en_attente: 'En attente', a_verifier: 'À vérifier', paye: 'Payé', refuse: 'Refusé', a_rembourser: 'Remboursement en cours', rembourse: 'Remboursé', annule: 'Annulé' },
-  mode: { retrait: 'Retrait en boutique', mon_livreur: 'Mon livreur', livreur: 'Livreur' },
+  mode: { retrait: 'Retrait en boutique', mon_livreur: 'Mon livreur', livreur: 'Livraison OFFSTEP' },
 };
 export const label = (kind, v) => (LABELS[kind] && LABELS[kind][v]) || v || '—';
 
@@ -53,6 +53,8 @@ export function friendlyError(msg) {
   const m = String(msg || '');
   if (m.includes('Article indisponible')) return "Cet article n'est plus disponible. Choisissez une autre solution.";
   if (m.includes('Abonnement requis')) return 'Choisissez votre formule pour commander.';
+  if (m.includes('Livreur indisponible')) return 'Ce livreur n’est plus disponible. Choisissez-en un autre.';
+  if (m.includes('Mode de paiement invalide')) return 'Choisissez un mode de paiement disponible.';
   if (m.includes('Capture requise')) return "Ajoutez la capture d'écran du paiement.";
   if (m.includes('Boutique requise')) return 'Choisissez une boutique.';
   if (m.includes('Livreur et téléphone')) return 'Choisissez un livreur et indiquez le téléphone de votre client.';
