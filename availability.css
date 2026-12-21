@@ -183,3 +183,6 @@ a{color:inherit}
 }
 @media(min-width:1020px){.availability-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px}.availability-filter-actions{grid-column:1/-1}}
 @media(max-width:520px){.availability-search-hint{display:none}.availability-card-index{font-size:7px;left:9px;top:9px}.availability-card-photo img:not(.availability-card-bg){padding:5%}.availability-card-arrow{width:24px;height:24px}.availability-detail-layout{gap:18px}}
+
+.availability-header-note{margin-right:8px;color:#858891;font:500 9px 'JetBrains Mono',monospace;letter-spacing:1.1px}
+@media(max-width:520px){.availability-header-note{display:none}}
