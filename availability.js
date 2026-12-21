@@ -129,7 +129,7 @@ routes.catalogue = async () => {
     <div class="availability-hero">
       <div class="availability-eyebrow"><span class="availability-eyebrow-mark"></span> LE CATALOGUE OFFSTEP</div>
       <h1>Trouve ta paire.<br><span>Vérifie son stock.</span></h1>
-      <p>Explore les modèles, compare les couleurs et consulte les pointures disponibles dans l’ensemble du réseau OFFSTEP.</p>
+      <p>Explore les modèles, compare les couleurs et consulte les pointures disponibles chez OFFSTEP.</p>
       <a class="availability-hero-link" href="#availability-results">Explorer le catalogue <span aria-hidden="true">↓</span></a>
     </div>
     <div class="availability-discovery" id="availability-results">
@@ -139,7 +139,7 @@ routes.catalogue = async () => {
         <span class="availability-search-hint">RECHERCHER</span>
       </div>
       ${filterMarkup(brands, sizes)}
-      <div class="availability-results-head"><div><span class="availability-results-kicker">SÉLECTION OFFSTEP</span><strong id="availabilityCount">${countLabel()}</strong></div><span>Disponibilité globale · Toutes boutiques</span></div>
+      <div class="availability-results-head"><div><span class="availability-results-kicker">SÉLECTION OFFSTEP</span><strong id="availabilityCount">${countLabel()}</strong></div><span>Disponibilité globale · Stock OFFSTEP</span></div>
       <div class="availability-grid" id="availabilityGrid">${gridMarkup()}</div>
       <div class="availability-footnote"><span class="availability-footnote-mark"></span> Les disponibilités sont calculées à partir des stocks enregistrés et peuvent évoluer à tout moment.</div>
     </div>
@@ -211,7 +211,7 @@ routes.produit = async (id) => {
         <div class="availability-total-card">
           <div><span class="availability-filter-label">Disponibilité globale</span><strong class="availability-stock ${state.cls}"><span class="availability-dot"></span>${state.label}</strong></div>
           <b>${quantityLabel(qty)}</b>
-          <small>Quantité cumulée dans toutes les boutiques OFFSTEP.</small>
+          <small>Quantité disponible dans le stock unique OFFSTEP.</small>
         </div>
         ${model.description ? `<p class="availability-description">${esc(model.description)}</p>` : ''}
         <div class="availability-variants-head"><h2>Couleurs & pointures</h2><p>Consulte le stock disponible pour chaque déclinaison.</p></div>
