@@ -5,11 +5,12 @@ import './admin-screens.js';
 
 const ic = (p) => p;
 NAVCONF.items = [
-  ['accueil', 'Accueil', ic('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>')],
+  ['accueil', 'Vue d’ensemble', ic('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')],
+  ['stocks', 'Gestion du stock', ic('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>')],
+  ['commandes', 'Ventes & commandes', ic('<path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4M10 12h4"/>')],
   ['paiements', 'Paiements', ic('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>')],
-  ['commandes', 'Commandes', ic('<path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21z"/><path d="M10 8h4M10 12h4"/>')],
-  ['stocks', 'Stocks', ic('<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/>')],
-  ['plus', 'Plus', ic('<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>')],
+  ['historique', 'Historique du stock', ic('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>')],
+  ['plus', 'Autres outils', ic('<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>')],
 ];
 NAVCONF.home = 'accueil';
 NAVCONF.group = { paiement: 'paiements', commande: 'commandes', produits: 'plus', produit: 'plus', livreurs: 'plus', reversements: 'plus', revendeurs: 'plus' };
@@ -28,6 +29,10 @@ function notice(title, text) {
   document.getElementById('nav').hidden = true;
   view().innerHTML = `<div class="pad"><h1 class="h1" style="margin-top:20px">${esc(title)}</h1><div class="glass" style="padding:18px;margin-top:18px;line-height:1.5">${text}</div><button class="btn2" style="margin-top:16px" data-act="logout">Se déconnecter</button></div>`;
 }
+
+handlers.menuToggle = () => { const nav=document.getElementById('nav'); const back=document.querySelector('.admin-backdrop'); const btn=document.querySelector('.admin-menu-toggle'); const open=nav.classList.toggle('is-open'); back.hidden=!open; btn?.setAttribute('aria-expanded',String(open)); document.body.classList.toggle('admin-menu-open',open); };
+handlers.menuClose = () => { const nav=document.getElementById('nav'); const back=document.querySelector('.admin-backdrop'); const btn=document.querySelector('.admin-menu-toggle'); nav.classList.remove('is-open'); back.hidden=true; btn?.setAttribute('aria-expanded','false'); document.body.classList.remove('admin-menu-open'); };
+document.addEventListener('click', (e) => { if(e.target.closest('#nav a')) handlers.menuClose(); });
 
 (async function boot() {
   const { data } = await sb.auth.getSession();
