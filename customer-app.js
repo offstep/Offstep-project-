@@ -1,5 +1,5 @@
 import { sb, S, routes, handlers, persist, go, render, toast, view } from './core.js?v=20261221g';
-import { esc, fcfa, label, fmtDate, cartTotals, uuid } from './lib.js?v=20261221g';
+import { esc, fcfa, label, fmtDate, cartTotals } from './lib.js?v=20261221g';
 import { showLogin, startSession } from './auth.js?v=20261221g';
 import { orderBundle, momoPanel } from './checkout.js?v=20261221g';
 
@@ -25,7 +25,7 @@ function updateCartBadge() {
 }
 function photoHtml(modelId) {
   const p = photoFor(modelId);
-  return p && /^https?:\/\//i.test(p.url || '') ? `<img src="${esc(p.thumb_url || p.url)}" alt="" loading="lazy">` : '<div class="availability-no-photo">OFFSTEP</div>';
+  return p && /^https?:\/\//i.test(p.url || '') ? `<img src="${esc(p.url)}" alt="" loading="lazy">` : '<div class="availability-no-photo">OFFSTEP</div>';
 }
 function cartTotalsNow() { return cartTotals(S.cart, S.settings, 0); }
 
