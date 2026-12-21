@@ -1,0 +1,227 @@
+import { sb, S, routes, handlers, persist, go, render, toast, view } from './core.js?v=20261221d';
+import { esc, fcfa, label, fmtDate, cartTotals, uuid } from './lib.js?v=20261221d';
+import { showLogin, startSession } from './auth.js?v=20261221d';
+import { orderBundle, momoPanel } from './checkout.js?v=20261221d';
+
+const catalog = () => S.publicCatalogue || { models: [], variants: [], photos: [] };
+async function ensurePublicCatalogue() {
+  if (S.publicCatalogue) return S.publicCatalogue;
+  const { data, error } = await sb.rpc('offstep_public_catalogue');
+  if (error) throw error;
+  S.publicCatalogue = {
+    models: Array.isArray(data?.models) ? data.models : [],
+    variants: Array.isArray(data?.variants) ? data.variants : [],
+    photos: Array.isArray(data?.photos) ? data.photos : [],
+  };
+  return S.publicCatalogue;
+}
+const variantFor = (id) => catalog().variants.find((v) => Number(v.id) === Number(id));
+const modelFor = (id) => catalog().models.find((m) => Number(m.id) === Number(id));
+const photoFor = (id) => catalog().photos.filter((p) => Number(p.model_id) === Number(id)).sort((a,b)=>(a.position||0)-(b.position||0))[0];
+const cartQty = () => S.cart.items.reduce((n, x) => n + Math.max(0, Number(x.qty) || 0), 0);
+function updateCartBadge() {
+  const el = document.getElementById('cartCount');
+  if (el) { el.textContent = cartQty(); el.hidden = cartQty() === 0; }
+}
+function photoHtml(modelId) {
+  const p = photoFor(modelId);
+  return p && /^https?:\/\//i.test(p.url || '') ? `<img src="${esc(p.thumb_url || p.url)}" alt="" loading="lazy">` : '<div class="availability-no-photo">OFFSTEP</div>';
+}
+function cartTotalsNow() { return cartTotals(S.cart, S.settings, 0); }
+
+async function ensureCustomer() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) {
+    localStorage.setItem('offstep.afterAuth', location.hash || '#/panier');
+    showLogin();
+    return 'login';
+  }
+  if (!S.profile) {
+    const ok = await startSession();
+    if (!ok) return 'blocked';
+  }
+  if (!S.profile || S.profile.role !== 'revendeur') return 'blocked';
+  if (!S.profile.profile_completed_at) return 'profile';
+  return 'ok';
+}
+function profileMarkup() {
+  const p = S.profile || {};
+  S.profileEdit = S.profileEdit || {
+    last_name: p.last_name || '',
+    first_name: p.first_name || '',
+    phone: p.phone || '',
+  };
+  return `<section class="availability-cart-page">
+    <a class="availability-back" href="#/panier">← Retour au panier</a>
+    <div class="availability-eyebrow">COMPTE CLIENT OFFSTEP</div>
+    <h1 style="font-size:clamp(32px,6vw,52px);letter-spacing:-.05em">Tes informations</h1>
+    <p style="color:var(--off-muted);line-height:1.6">Complète tes coordonnées pour sécuriser ta commande et permettre à OFFSTEP de te contacter.</p>
+    <div class="availability-cart-summary">
+      <label class="availability-filter-label" for="clientFirst">Prénom</label>
+      <input class="availability-search" id="clientFirst" value="${esc(S.profileEdit.first_name)}" data-bind="profileEdit.first_name" autocomplete="given-name">
+      <label class="availability-filter-label" for="clientLast" style="margin-top:14px">Nom</label>
+      <input class="availability-search" id="clientLast" value="${esc(S.profileEdit.last_name)}" data-bind="profileEdit.last_name" autocomplete="family-name">
+      <label class="availability-filter-label" for="clientPhone" style="margin-top:14px">Téléphone</label>
+      <input class="availability-search" id="clientPhone" type="tel" value="${esc(S.profileEdit.phone)}" data-bind="profileEdit.phone" autocomplete="tel">
+      <button class="availability-cart-cta" data-act="saveCustomerProfile">Enregistrer mes informations</button>
+    </div>
+  </section>`;
+}
+async function protectedPage(fn) {
+  const state = await ensureCustomer();
+  if (state === 'ok') return fn();
+  if (state === 'profile') return profileMarkup();
+  return view().innerHTML || '<div class="availability-cart-page">Connexion requise.</div>';
+}
+
+routes.panier = async () => {
+  await ensurePublicCatalogue();
+  updateCartBadge();
+  if (!S.cart.items.length) return `<section class="availability-cart-page">
+    <a class="availability-back" href="#/catalogue">← Retour au catalogue</a>
+    <div class="availability-eyebrow">OFFSTEP · PANIER</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Ton panier</h1>
+    <div class="availability-empty"><strong>Ton panier est vide.</strong><p>Choisis une paire dans le catalogue pour commencer.</p><a class="availability-cart-cta" href="#/catalogue">Explorer le catalogue</a></div>
+  </section>`;
+  const rows = S.cart.items.map((item, index) => {
+    const model = modelFor(item.modelId), variant = variantFor(item.variantId);
+    const available = Math.max(0, Number(variant?.qty) || 0);
+    const ok = !!variant && available >= Number(item.qty);
+    const name = model?.name || item.name || 'Sneakers';
+    const price = Number(model?.price_fcfa || item.price || 0);
+    item.price = price;
+    return `<article class="availability-cart-item">
+      ${photoHtml(item.modelId)}
+      <div class="availability-cart-item-main">
+        <strong>${esc(name)}</strong><small>${esc(item.color)} · Pointure ${esc(item.size)}</small>
+        <small>${fcfa(price)} · ${ok ? available + ' disponible(s)' : 'Stock insuffisant'}</small>
+        <div class="availability-cart-actions">
+          <button data-act="cartDec" data-i="${index}" aria-label="Diminuer">−</button><b>${item.qty}</b><button data-act="cartInc" data-i="${index}" aria-label="Augmenter" ${Number(item.qty) >= available ? 'disabled' : ''}>+</button>
+          <button class="availability-cart-remove" data-act="cartRemove" data-i="${index}">Retirer</button>
+        </div>
+      </div><b>${fcfa(price * Number(item.qty))}</b>
+    </article>`;
+  }).join('');
+  const totals = cartTotalsNow();
+  const valid = S.cart.items.every((item) => {
+    const v = variantFor(item.variantId), m = modelFor(item.modelId);
+    return v && m && Number(v.qty) >= Number(item.qty) && Number(m.price_fcfa) > 0;
+  });
+  return `<section class="availability-cart-page">
+    <a class="availability-back" href="#/catalogue">← Continuer les achats</a>
+    <div class="availability-eyebrow">OFFSTEP · PANIER</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Ton panier</h1>
+    <div style="display:grid;gap:12px;margin-top:20px">${rows}</div>
+    <div class="availability-cart-summary">
+      <div style="display:flex;justify-content:space-between;gap:10px"><span>Sous-total des paires</span><b>${fcfa(totals.shoes)}</b></div>
+      <div class="availability-cart-total"><span>Total articles</span><strong>${fcfa(totals.total)}</strong></div>
+      <small style="display:block;margin-top:10px;color:var(--off-muted)">Les frais de livraison éventuels sont réglés séparément au livreur. Le stock sera vérifié à la validation.</small>
+      <button class="availability-cart-cta" data-act="startCustomerCheckout" ${valid ? '' : 'disabled'}>Continuer vers la commande</button>
+      ${valid ? '' : '<p style="color:var(--off-red);font-size:12px">Une pointure de ton panier n’est plus disponible. Mets à jour ton panier pour continuer.</p>'}
+    </div>
+  </section>`;
+};
+handlers.cartInc = async (el) => {
+  const i = Number(el.dataset.i), item = S.cart.items[i], v = item && variantFor(item.variantId);
+  if (!item || !v || item.qty >= Number(v.qty)) return;
+  item.qty++; persist(); await render(true); updateCartBadge();
+};
+handlers.cartDec = async (el) => {
+  const i = Number(el.dataset.i), item = S.cart.items[i];
+  if (!item) return;
+  item.qty--;
+  if (item.qty <= 0) S.cart.items.splice(i, 1);
+  persist(); await render(true); updateCartBadge();
+};
+handlers.cartRemove = async (el) => {
+  S.cart.items.splice(Number(el.dataset.i), 1); persist(); await render(true); updateCartBadge();
+};
+handlers.startCustomerCheckout = () => { S.checkout.token = null; go('/livraison'); };
+
+for (const name of ['livraison', 'paiement', 'confirmation']) {
+  const original = routes[name];
+  if (!original) continue;
+  routes[name] = async (...args) => protectedPage(() => original(...args));
+}
+
+routes.commandes = () => protectedPage(async () => {
+  const [orders, items] = await Promise.all([
+    sb.from('my_orders').select('*').order('created_at', { ascending: false }),
+    sb.from('my_order_items').select('*'),
+  ]);
+  if (orders.error) throw orders.error;
+  const lines = items.data || [];
+  return `<section class="availability-cart-page">
+    <a class="availability-back" href="#/catalogue">← Catalogue</a>
+    <div class="availability-eyebrow">ESPACE CLIENT</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Mes commandes</h1>
+    ${(orders.data || []).map((o) => {
+      const mine = lines.filter((x) => Number(x.order_id) === Number(o.id));
+      const first = mine[0], v = first && variantFor(first.variant_id), m = v && modelFor(v.model_id);
+      return `<a class="availability-cart-summary" href="#/commande/${o.id}" style="display:block;text-decoration:none;margin-top:12px">
+        <div style="display:flex;justify-content:space-between;gap:10px"><b>N° ${esc(o.number)}</b><small>${esc(fmtDate(o.created_at))}</small></div>
+        <div style="margin-top:9px;font-weight:600">${esc(m?.name || 'Commande')}${v ? ' · ' + esc(v.color) + ' · ' + v.size : ''}${mine.length > 1 ? ' +' + (mine.length - 1) + ' article(s)' : ''}</div>
+        <div style="display:flex;justify-content:space-between;gap:10px;margin-top:12px"><span>${esc(label('commande',o.status))} · ${esc(label('livraison',o.delivery_status))}</span><b>${fcfa(o.total)}</b></div>
+      </a>`;
+    }).join('') || '<div class="availability-empty" style="margin-top:18px">Aucune commande pour le moment.</div>'}
+  </section>`;
+});
+
+routes.commande = (id) => protectedPage(async () => {
+  const b = await orderBundle(Number(id));
+  const { order, items, pay, courier } = b;
+  const lines = items.map((i) => {
+    const v = variantFor(i.variant_id), m = v && modelFor(v.model_id);
+    return `<div style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--off-line)"><span>${esc(m?.name || 'Article')} · ${esc(v?.color || '')} · ${esc(v?.size || '')}</span><b>× ${i.qty}</b></div>`;
+  }).join('');
+  const cancellable = ['a_preparer','prete','en_attente_retrait'].includes(order.delivery_status) && !['annulee','refusee','terminee'].includes(order.status);
+  return `<section class="availability-cart-page">
+    <a class="availability-back" href="#/commandes">← Mes commandes</a>
+    <div class="availability-eyebrow">SUIVI DE COMMANDE</div><h1 style="font-size:clamp(32px,6vw,48px);letter-spacing:-.05em">N° ${esc(order.number)}</h1>
+    <div class="availability-cart-summary" style="margin-top:18px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="availability-chip active">${esc(label('commande',order.status))}</span><span class="availability-chip">${esc(label('livraison',order.delivery_status))}</span><span class="availability-chip">${esc(label('paiement',order.payment_status))}</span></div>
+      <h3>Articles</h3>${lines || '<p>Aucun article.</p>'}
+      <div style="display:flex;justify-content:space-between;padding-top:14px"><span>Total</span><b>${fcfa(order.total)}</b></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Point de vente</span><b>OFFSTEP</b></div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px"><span>Mode de retrait</span><b>${esc(label('mode',order.delivery_mode))}</b></div>
+      ${order.quartier ? `<div style="display:flex;justify-content:space-between;margin-top:8px"><span>Quartier</span><b>${esc(order.quartier)}</b></div>` : ''}
+      ${courier ? `<div style="display:flex;justify-content:space-between;margin-top:8px"><span>Livreur</span><b>${esc(courier.name)}</b></div>` : ''}
+    </div>
+    ${pay && pay.method === 'momo' && pay.status === 'en_attente' && order.status === 'recue' ? `<div style="margin-top:14px">${momoPanel(order.total)}<button class="availability-cart-cta" style="margin-top:10px" data-act="sendProof" data-pay="${pay.id}" data-order="${order.id}">Envoyer la capture</button></div>` : ''}
+    ${courier ? `<button class="availability-cart-cta" style="margin-top:12px" data-act="writeCourier" data-order="${order.id}" data-courier="${courier.id}">Contacter le livreur</button>` : ''}
+    ${cancellable ? `<button class="availability-cart-cta" style="margin-top:12px;background:#fff;color:var(--off-red);border:1px solid var(--off-red)" data-act="cancelCustomerOrder" data-order="${order.id}">Annuler la commande</button>` : ''}
+  </section>`;
+});
+handlers.cancelCustomerOrder = (el) => {
+  if (!confirm('Annuler cette commande ?')) return;
+  return sb.rpc('cancel_order', { p_order: Number(el.dataset.order), p_reason: 'client' }).then(({ error }) => {
+    if (error) throw error;
+    toast('Commande annulée');
+    render(true);
+  });
+};
+
+routes.compte = () => protectedPage(async () => {
+  const p = S.profile;
+  return `<section class="availability-cart-page">
+    <div class="availability-eyebrow">ESPACE CLIENT OFFSTEP</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Mon compte</h1>
+    <div class="availability-cart-summary" style="margin-top:18px">
+      <strong style="font-size:20px">${esc(p.name || '')}</strong>
+      <p style="color:var(--off-muted);line-height:1.6">${esc(p.email || '')}<br>${esc(p.phone || '')}</p>
+      <a class="availability-cart-cta" href="#/profil">Modifier mes informations</a>
+      <a class="availability-cart-cta" href="#/commandes" style="background:#fff;color:var(--off-ink);border:1px solid var(--off-line)">Mes commandes</a>
+      <button class="availability-cart-cta" data-act="logout" style="background:#fff;color:var(--off-red);border:1px solid var(--off-line)">Se déconnecter</button>
+    </div>
+  </section>`;
+});
+
+routes.profil = () => protectedPage(async () => profileMarkup());
+handlers.saveCustomerProfile = async () => {
+  const p = S.profileEdit || {};
+  const nom = String(p.last_name || '').trim(), prenom = String(p.first_name || '').trim(), phone = String(p.phone || '').trim();
+  if (!nom || !prenom || !phone) throw new Error('Renseigne ton prénom, ton nom et ton téléphone.');
+  const { error } = await sb.rpc('complete_profile', { p_nom: nom, p_prenom: prenom, p_phone: phone });
+  if (error) throw error;
+  const { data, error: readError } = await sb.from('profiles').select('*').eq('auth_user_id', S.session.user.id).single();
+  if (readError) throw readError;
+  S.profile = data; S.profileEdit = null;
+  toast('Informations enregistrées');
+  go(S.pendingRoute || '/compte');
+};
