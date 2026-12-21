@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./availability.css">
+<link rel="stylesheet" href="./style.css?v=20261221b">
+<link rel="stylesheet" href="./availability.css?v=20261221b">
 </head>
 <body>
 <div class="app">
@@ -28,7 +28,31 @@
 </div>
 <nav id="nav" class="nav glass" hidden></nav>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./fx.js"></script>
-<script type="module" src="./main.js"></script>
+<script type="module" src="./fx.js?v=20261221b"></script>
+<script>
+(() => {
+  const show = (message) => {
+    const view = document.getElementById('view');
+    if (!view || !view.querySelector('.loading')) return;
+    view.replaceChildren();
+    const box = document.createElement('div');
+    box.style.cssText = 'margin:24px;padding:20px;border:1px solid #e3b6b6;border-radius:16px;background:#fff;color:#222;font:14px/1.5 system-ui';
+    const title = document.createElement('strong');
+    title.textContent = 'Le catalogue ne démarre pas.';
+    const detail = document.createElement('p');
+    detail.textContent = String(message || 'Erreur de chargement des fichiers de l’application.');
+    const retry = document.createElement('button');
+    retry.textContent = 'Réessayer';
+    retry.style.cssText = 'padding:11px 16px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:600';
+    retry.addEventListener('click', () => location.reload());
+    box.append(title, detail, retry);
+    view.append(box);
+  };
+  window.addEventListener('error', (event) => show(event.message || 'Un fichier JavaScript n’a pas pu être chargé.'));
+  window.addEventListener('unhandledrejection', (event) => show(event.reason && event.reason.message || 'Échec du chargement du catalogue.'));
+  setTimeout(() => show('Le démarrage dépasse 12 secondes. Vérifie ta connexion puis réessaie.'), 12000);
+})();
+</script>
+<script type="module" src="./main.js?v=20261221b"></script>
 </body>
 </html>
