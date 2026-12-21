@@ -9,7 +9,7 @@ export function showLogin(message = '') {
   const up = S.authMode === 'up';
   view().innerHTML = `<div class="pad">
     <h1 class="h1" style="margin-top:20px">Connexion</h1>
-    <div class="mono" style="margin-top:10px">Revendeurs OFFSTEP</div>
+    <div class="mono" style="margin-top:10px">Clients OFFSTEP</div>
     ${message ? `<div class="glass" style="padding:14px 16px;margin-top:16px;font-size:14px;line-height:1.45">${esc(message)}</div>` : ''}
     <button class="btn" style="margin-top:22px" data-act="google">Continuer avec Google</button>
     <div class="mono" style="text-align:center;margin:18px 0">ou avec votre e-mail</div>
@@ -46,7 +46,7 @@ function notice(title, text, extra = '') {
   view().innerHTML = `<div class="pad"><h1 class="h1" style="margin-top:20px">${esc(title)}</h1><div class="glass" style="padding:18px;margin-top:18px;line-height:1.5">${text}</div>${extra}<button class="btn2" style="margin-top:16px" data-act="logout">Se déconnecter</button></div>`;
 }
 
-// Retourne true si l'utilisateur est un revendeur actif prêt à utiliser l'application
+// Retourne true si l'utilisateur est un client actif prêt à utiliser l'application
 export async function startSession() {
   const { data } = await sb.auth.getSession();
   if (!data.session) { showLogin(); return false; }
@@ -57,8 +57,8 @@ export async function startSession() {
   const { data: prof } = await sb.from('profiles').select('*').eq('auth_user_id', data.session.user.id).maybeSingle();
   if (!prof || !prof.active) { notice('Compte indisponible', 'Ce compte est désactivé. Contactez OFFSTEP.'); return false; }
   S.profile = prof;
-  if (prof.role !== 'revendeur') {
-    notice('Compte administration', 'Ce compte n’est pas un compte revendeur. Utilisez l’application <b>Administration</b> ou <b>OFFSTEP NOTES</b>.',
+  if (prof.role !== 'client') {
+    notice('Compte administration', 'Ce compte n’est pas un compte client. Utilisez l’application <b>Administration</b> ou <b>OFFSTEP NOTES</b>.',
       '<a class="btn" style="margin-top:16px;display:flex;align-items:center;justify-content:center" href="./admin.html">Administration</a><a class="btn2" style="margin-top:10px;display:flex;align-items:center;justify-content:center" href="./notes.html">OFFSTEP NOTES</a>');
     return false;
   }
