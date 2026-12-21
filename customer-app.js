@@ -41,7 +41,7 @@ async function ensureCustomer() {
     if (!ok) return 'blocked';
   }
   if (!S.profile || S.profile.role !== 'revendeur') return 'blocked';
-  if (!S.profile.profile_completed_at) return 'profile';
+  if (!S.profile.profile_completed_at) { S.pendingRoute = (location.hash.replace(/^#/, '') || '/compte') === '/profil' ? '/compte' : (location.hash.replace(/^#/, '') || '/compte'); return 'profile'; }
   return 'ok';
 }
 function profileMarkup() {
