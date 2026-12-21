@@ -1,8 +1,8 @@
-// Lot D · Éditeur « Vitrine » : composer l'accueil des revendeurs (#/vitrine). Droit « produits » requis pour modifier.
+// Lot D · Éditeur « Vitrine » : composer l'accueil des clients (#/vitrine). Droit « produits » requis pour modifier.
 import { sb, S, routes, handlers, go, render, toast, once } from './core.js';
 import { esc, strip, uniqueBrands, phFill } from './lib.js';
 import { KINDS, KIND_ORDER, ANIMS, renderBlock, makeCtx, validateBlock } from './home-blocks.js';
-import './home-anim.js'; // l'aperçu s'anime comme chez les revendeurs
+import './home-anim.js'; // l'aperçu s'anime comme chez les clients
 import { shrink } from './img-shrink.js';
 
 const must = (r) => { if (r.error) throw r.error; return r.data; };
@@ -47,10 +47,10 @@ async function list() {
   const rows = must(await sb.from('home_blocks').select('*').order('position'));
   const rw = canProduits();
   const when = (r) => (r.starts_at || r.ends_at ? ` · ${r.starts_at ? 'du ' + new Date(r.starts_at).toLocaleDateString('fr-FR') : ''}${r.ends_at ? ' au ' + new Date(r.ends_at).toLocaleDateString('fr-FR') : ''}` : '');
-  return `<div class="pad">${back('plus')}<h1 class="h1" style="font-size:32px;margin-top:8px">Vitrine</h1><div class="mono" style="margin-top:10px">Accueil des revendeurs</div>
+  return `<div class="pad">${back('plus')}<h1 class="h1" style="font-size:32px;margin-top:8px">Vitrine</h1><div class="mono" style="margin-top:10px">Accueil des clients</div>
     ${rw ? '' : '<div class="glass" style="padding:14px 16px;margin-top:14px;font-size:14px">Lecture seule : le droit « Produits » est nécessaire pour modifier.</div>'}
     ${rows.map((r, i) => `<div class="glass" style="padding:12px 14px;margin-top:10px"><div class="row" style="gap:10px"><span style="display:flex;align-items:center;gap:12px;min-width:0">${ico(r.kind)}<span style="min-width:0"><b style="display:block;font-size:15px">${esc(r.title || KINDS[r.kind][0])}</b><span class="mono">${esc(KINDS[r.kind][0])}${esc(when(r))}</span></span></span><span class="tag ${r.active ? 'dark' : ''}">${r.active ? 'Actif' : 'Inactif'}</span></div>
-      ${rw ? `<div class="row" style="margin-top:10px"><span style="display:flex;gap:8px"><button class="sb" style="width:44px;height:44px" aria-label="Monter" data-act="vbMove" data-v="${r.id}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="sb" style="width:44px;height:44px" aria-label="Descendre" data-act="vbMove" data-v="${r.id}" data-d="1" ${i === rows.length - 1 ? 'disabled' : ''}>↓</button></span><span style="display:flex;gap:8px"><a class="chip" style="display:flex;align-items:center" href="#/vitrine/modifier/${r.id}">Modifier</a><button class="chip" data-act="vbDel" data-v="${r.id}">Supprimer</button></span></div>` : ''}</div>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucun bloc : les revendeurs voient l’accueil de secours.</div>'}
+      ${rw ? `<div class="row" style="margin-top:10px"><span style="display:flex;gap:8px"><button class="sb" style="width:44px;height:44px" aria-label="Monter" data-act="vbMove" data-v="${r.id}" data-d="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="sb" style="width:44px;height:44px" aria-label="Descendre" data-act="vbMove" data-v="${r.id}" data-d="1" ${i === rows.length - 1 ? 'disabled' : ''}>↓</button></span><span style="display:flex;gap:8px"><a class="chip" style="display:flex;align-items:center" href="#/vitrine/modifier/${r.id}">Modifier</a><button class="chip" data-act="vbDel" data-v="${r.id}">Supprimer</button></span></div>` : ''}</div>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucun bloc : les clients voient l’accueil de secours.</div>'}
     ${rw ? '<div class="bar" style="bottom:90px"><a class="btn" style="display:flex;align-items:center;justify-content:center" href="#/vitrine/ajouter">Ajouter un bloc</a></div>' : ''}</div>`;
 }
 function picker() {
@@ -100,7 +100,7 @@ async function editor() {
   }[b.kind]();
   return `<div class="pad">${back('vitrine')}<div class="mono">${esc(KINDS[b.kind][0])}</div><h1 class="h1" style="font-size:30px;margin-top:6px">${b.id ? 'Modifier le bloc' : 'Nouveau bloc'}</h1>
     ${F('title', 'Titre du bloc', 'maxlength="80"')}
-    <div class="glass" style="margin-top:14px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;min-height:64px"><div><div class="t1">Actif</div><div class="t2">Visible par les revendeurs</div></div><button class="chip" aria-pressed="${b.active}" data-act="vbActive">${b.active ? 'Oui' : 'Non'}</button></div>
+    <div class="glass" style="margin-top:14px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;min-height:64px"><div><div class="t1">Actif</div><div class="t2">Visible par les clients</div></div><button class="chip" aria-pressed="${b.active}" data-act="vbActive">${b.active ? 'Oui' : 'Non'}</button></div>
     <label class="mono" for="f_anim">Animation d’apparition</label><select class="inp" id="f_anim" data-bind="vb.payload.anim" data-change-act="vbPreview">${ANIMS.map(([v, l]) => opt(v, l, p.anim || '')).join('')}</select>
     ${body}
     <div class="sec">Programmation (facultative)</div>
