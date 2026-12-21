@@ -1,5 +1,5 @@
 import { S, sb, routes, NAVCONF, handlers, render, persist, go, toast } from './core.js?v=20261221h';
-import { esc, fcfa } from './lib.js?v=20261221h';
+import { esc } from './lib.js?v=20261221h';
 
 NAVCONF.home = 'catalogue';
 NAVCONF.items = [];
@@ -70,7 +70,6 @@ function cardMarkup(model) {
         <div class="availability-stock ${state.cls}"><span class="availability-dot"></span>${state.label}</div>
         <span class="availability-card-arrow" aria-hidden="true">↗</span>
       </div>
-      ${model.price_fcfa ? `<div class="availability-card-price">${fcfa(model.price_fcfa)}</div>` : ''}
       <div class="availability-qty">${quantityLabel(qty)}${size ? ` · pointure ${size}` : ''}</div>
     </div>
   </a>`;
@@ -183,7 +182,7 @@ routes.produit = async (id) => {
   const selectedQty = selectedVariant ? Math.max(0, Number(selectedVariant.qty) || 0) : 0;
   const purchasable = !!selectedVariant && selectedQty > 0 && Number(model.price_fcfa) > 0;
   const purchaseMarkup = `<section class="availability-purchase">
-    <div class="availability-purchase-top"><div><span class="availability-filter-label">Prix</span><strong>${model.price_fcfa ? fcfa(model.price_fcfa) : 'Prix à confirmer'}</strong></div><span class="availability-stock ${selectedQty > 0 ? availability(selectedQty).cls : 'out'}"><span class="availability-dot"></span>${selectedQty > 0 ? quantityLabel(selectedQty) : 'Indisponible'}</span></div>
+    <div class="availability-purchase-top"><span class="availability-stock ${selectedQty > 0 ? availability(selectedQty).cls : 'out'}"><span class="availability-dot"></span>${selectedQty > 0 ? quantityLabel(selectedQty) : 'Indisponible'}</span></div>
     <div class="availability-filter-label">Couleur</div>
     <div class="availability-chips">${colors.map((c) => `<button class="availability-chip ${c === selection.color ? 'active' : ''}" data-act="publicSelectColor" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="availability-filter-label" style="margin-top:12px">Pointure</div>
