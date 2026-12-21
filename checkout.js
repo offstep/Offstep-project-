@@ -1,5 +1,5 @@
-import { sb, S, routes, handlers, persist, go, render, toast, once, resetOrder, copyText, shareWithPhoto, fmtPhone } from './core.js?v=20261221f';
-import { esc, fcfa, cartTotals, label, fmtDate, waLink, uuid } from './lib.js?v=20261221f';
+import { sb, S, routes, handlers, persist, go, render, toast, once, resetOrder, copyText, shareWithPhoto, fmtPhone } from './core.js?v=20261221g';
+import { esc, fcfa, cartTotals, label, fmtDate, waLink, uuid } from './lib.js?v=20261221g';
 
 const radio = (act, v, on, title, desc) => `<button class="opt" role="radio" aria-checked="${on}" data-act="${act}" data-v="${esc(v)}"><span><span class="t1">${esc(title)}</span><span class="t2">${esc(desc || '')}</span></span><span class="rad"><span class="dot"></span></span></button>`;
 const steps = (n, name) => `<div class="steps">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><div class="mono" style="margin:8px 0 0">0${n} — ${name}</div>`;
