@@ -526,3 +526,108 @@ REVOKE ALL ON FUNCTION public.place_order_once(jsonb) FROM PUBLIC, anon, authent
 REVOKE ALL ON FUNCTION public.place_customer_order(jsonb) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.place_customer_order_once(jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.place_customer_order_once(jsonb) TO authenticated;
+
+
+-- Customer allocation uses only the exact selected variant; no silent substitutions.
+CREATE OR REPLACE FUNCTION public.allocate_customer_item(p_order bigint, p_variant integer, p_qty integer, p_me uuid, OUT o_total integer, OUT o_review boolean)
+ RETURNS record
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_price integer;
+  v_have integer;
+BEGIN
+  o_total := 0;
+  o_review := false;
+  IF p_qty IS NULL OR p_qty < 1 OR p_qty > 99 THEN RAISE EXCEPTION 'Quantité invalide'; END IF;
+
+  -- Lock the selected variant so concurrent checkouts cannot oversell it.
+  PERFORM 1 FROM variants WHERE id = p_variant FOR UPDATE;
+  SELECT m.price_fcfa INTO v_price
+  FROM variants v JOIN models m ON m.id = v.model_id
+  WHERE v.id = p_variant AND m.published = true;
+  IF v_price IS NULL OR v_price <= 0 THEN RAISE EXCEPTION 'Article indisponible'; END IF;
+
+  SELECT coalesce(qty, 0) INTO v_have
+  FROM stock WHERE variant_id = p_variant AND boutique_id = 1
+  FOR UPDATE;
+  v_have := coalesce(v_have, 0);
+  IF v_have < p_qty THEN RAISE EXCEPTION 'Article indisponible'; END IF;
+
+  PERFORM apply_stock_movement(p_variant, 1, -p_qty, 'sale_offstep', p_order, p_me);
+  INSERT INTO order_items(order_id, variant_requested, variant_assigned, qty, unit_price, substituted, rule)
+  VALUES (p_order, p_variant, p_variant, p_qty, v_price, false, null);
+
+  o_total := v_price * p_qty;
+END
+$function$
+;
+REVOKE ALL ON FUNCTION public.allocate_customer_item(bigint, integer, integer, uuid) FROM PUBLIC, anon, authenticated;
+
+-- Customer checkout uses the exact-variant allocator and server-side stock locks.
+CREATE OR REPLACE FUNCTION public.place_customer_order(p jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_me uuid := me_id();
+  v_b int := 1;
+  v_mode text := p ->> 'delivery_mode';
+  v_pm text := coalesce(p ->> 'payment_method', 'momo');
+  v_courier int := nullif(p ->> 'courier_id', '')::int;
+  v_fee int := 0; v_allow boolean := false; v_order bigint; v_num text;
+  v_item jsonb; v_shoes int := 0; v_review boolean := false;
+  v_socks int; v_laces int; v_total int; r record;
+begin
+  if auth.uid() is null or v_me is null or me_role() <> 'revendeur' then raise exception 'Connexion client requise'; end if;
+  if v_mode is null or v_mode not in ('retrait', 'livreur') then raise exception 'Mode de livraison invalide'; end if;
+  if v_mode = 'livreur' then
+    if v_courier is null or coalesce(p ->> 'client_phone', '') = '' or coalesce(p ->> 'quartier', '') = '' then
+      raise exception 'Livreur, téléphone et quartier requis';
+    end if;
+    if not exists (select 1 from couriers where id = v_courier and active) then raise exception 'Livreur indisponible'; end if;
+  end if;
+  if jsonb_array_length(coalesce(p -> 'items', '[]'::jsonb)) = 0 then raise exception 'Panier vide'; end if;
+  if v_pm not in ('momo', 'especes', 'livraison_livreur') then raise exception 'Mode de paiement invalide'; end if;
+  if v_mode = 'retrait' and v_pm not in ('momo', 'especes') then raise exception 'Mode de paiement invalide'; end if;
+  if v_mode = 'livreur' and v_pm not in ('momo', 'livraison_livreur') then raise exception 'Mode de paiement invalide'; end if;
+
+  -- Vente directe : aucun abonnement, frais de service ou vente à découvert.
+  select coalesce((value #>> '{}')::boolean, false) into v_allow from settings where key = 'allow_zero_stock';
+  v_allow := false;
+
+  insert into orders (reseller_id, boutique_id, delivery_mode, courier_id, quartier, client_phone,
+    address_hint, instructions, wished_time, carton, service_fee)
+  values (v_me, v_b, v_mode, v_courier, p ->> 'quartier', coalesce(nullif(p ->> 'client_phone',''), (select phone from profiles where id=v_me)),
+    p ->> 'address_hint', p ->> 'instructions', nullif(p ->> 'wished_time', '')::time,
+    coalesce((p ->> 'carton')::boolean, true), 0)
+  returning id, number into v_order, v_num;
+
+  for v_item in select value from jsonb_array_elements(p -> 'items') order by (value ->> 'variant')::int loop
+    select * into r from allocate_customer_item(v_order, (v_item ->> 'variant')::int, (v_item ->> 'qty')::int, v_me);
+    v_shoes := v_shoes + r.o_total;
+    v_review := v_review or r.o_review;
+  end loop;
+  select * into r from add_options(v_order, p -> 'options');
+  v_socks := r.o_socks; v_laces := r.o_laces;
+  v_total := v_shoes + v_socks + v_laces;
+
+  update orders set shoes_total = v_shoes, socks_total = v_socks, laces_total = v_laces,
+    total = v_total, needs_review = v_review where id = v_order;
+  insert into payments (kind, order_id, method, amount_expected) values ('order', v_order, v_pm, v_total);
+  if v_pm = 'livraison_livreur' and v_courier is not null then
+    insert into courier_collections (order_id, courier_id, amount_expected) values (v_order, v_courier, v_total);
+  end if;
+  insert into notes_entries (boutique_id, kind, variant_id, qty, unit_price, channel, payment_method, source, client, author_id)
+    select v_b, 'sale', oi.variant_assigned, oi.qty, oi.unit_price, 'offstep', v_pm, 'offstep_auto',
+      (select name from profiles where id = v_me), v_me
+    from order_items oi where oi.order_id = v_order;
+  perform public._audit_safe('place_customer_order', jsonb_build_object('order', v_order, 'total', v_total));
+  return jsonb_build_object('id', v_order, 'number', v_num, 'total', v_total);
+end
+$function$
+;
