@@ -1,5 +1,5 @@
 importScripts('./push-sw.js'); // Notifications push (si activées)
-const CACHE = 'offstep-public-v5';
+const CACHE = 'offstep-public-v6';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
