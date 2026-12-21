@@ -5,19 +5,14 @@ import { feeNow } from './shop.js';
 const radio = (act, v, on, title, desc) => `<button class="opt" role="radio" aria-checked="${on}" data-act="${act}" data-v="${esc(v)}"><span><span class="t1">${esc(title)}</span><span class="t2">${esc(desc || '')}</span></span><span class="rad"><span class="dot"></span></span></button>`;
 const steps = (n, name) => `<div class="steps">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div><div class="mono" style="margin:8px 0 0">0${n} — ${name}</div>`;
 
-async function availableBoutiques() {
-  const items = S.cart.items.map((i) => ({ variant: i.variantId, qty: i.qty }));
-  const { data, error } = await sb.rpc('available_boutiques', { p_items: items });
-  if (error) throw error;
-  return data || [];
-}
+// Stock et retrait gérés par le point de vente unique OFFSTEP.
+const SINGLE_STORE_ID = 1;
 const getList = async (table, order) => { const { data, error } = await sb.from(table).select('*').eq('active', true).order(order); if (error) throw error; return data || []; };
 
 routes.livraison = async () => {
   if (!S.cart.items.length) return '<div class="pad"><div class="glass" style="padding:18px">Votre panier est vide.</div></div>';
   const c = S.checkout;
-  const boutiques = await availableBoutiques();
-  if (!boutiques.some((b) => b.boutique_id === c.boutique_id)) c.boutique_id = boutiques.length === 1 ? boutiques[0].boutique_id : null;
+  c.boutique_id = SINGLE_STORE_ID;
   const couriers = c.mode === 'livreur' ? await getList('couriers', 'name') : [];
   const zones = c.mode === 'livreur' ? await getList('zones', 'name') : [];
   persist();
@@ -26,9 +21,7 @@ routes.livraison = async () => {
       ${radio('setMode', 'retrait', c.mode === 'retrait', 'Retrait en boutique', 'Vous récupérez la commande')}
       ${radio('setMode', 'mon_livreur', c.mode === 'mon_livreur', 'Mon livreur', 'Il récupère la commande en boutique')}
       ${radio('setMode', 'livreur', c.mode === 'livreur', 'Contacter un livreur', 'Vous lui écrivez sur WhatsApp')}</div>
-    <div class="sec">Boutique</div>
-    <div style="font-size:13px;color:#667085;line-height:1.4">Choisissez la boutique où la commande sera récupérée. Seules les boutiques où elle est disponible sont proposées.</div>
-    <div class="stack" role="radiogroup" aria-label="Boutique" style="margin-top:12px">${boutiques.map((b) => radio('setShop', b.boutique_id, c.boutique_id === b.boutique_id, b.boutique_name, b.boutique_address || '')).join('') || '<div class="glass" style="padding:16px">Aucune boutique disponible pour le moment.</div>'}</div>
+    <div class="glass" style="padding:14px 16px;margin-top:14px"><b>Point de vente OFFSTEP</b><div class="t2">Toutes les commandes sont préparées au même endroit.</div></div>
     ${c.mode === 'livreur' ? `<div class="sec">Livreur</div>
       <div class="stack" role="radiogroup" aria-label="Livreur">${couriers.map((k) => radio('setCourier', k.id, c.courier_id === k.id, k.name, (k.zones || []).join(', '))).join('') || '<div class="glass" style="padding:16px">Aucun livreur disponible.</div>'}</div>
       <div class="sec">Votre client</div>
@@ -42,12 +35,11 @@ routes.livraison = async () => {
     </div><div class="bar" style="bottom:90px"><button class="btn" data-act="toPayment">Continuer</button></div>`;
 };
 handlers.setMode = (el) => { S.checkout.mode = el.dataset.v; if (S.checkout.mode !== 'livreur') S.checkout.courier_id = null; persist(); render(true); };
-handlers.setShop = (el) => { S.checkout.boutique_id = Number(el.dataset.v); persist(); render(true); };
 handlers.setCourier = (el) => { S.checkout.courier_id = Number(el.dataset.v); persist(); render(true); };
 handlers.setZone = (el) => { S.checkout.quartier = el.dataset.v; persist(); render(true); };
 handlers.toPayment = () => {
   const c = S.checkout;
-  if (!c.boutique_id) throw new Error('Boutique requise');
+  c.boutique_id = SINGLE_STORE_ID;
   if (c.mode === 'livreur' && (!c.courier_id || !String(c.client_phone).trim())) throw new Error('Livreur et téléphone du client requis');
   persist(); go('/paiement');
 };
@@ -131,12 +123,8 @@ async function orderBundle(id) {
   ]);
   if (o.error) throw o.error;
   const order = o.data;
-  const [b, k, ct] = await Promise.all([
-    sb.from('boutiques').select('*').eq('id', order.boutique_id).single(),
-    order.courier_id ? sb.from('couriers').select('*').eq('id', order.courier_id).single() : Promise.resolve({ data: null }),
-    sb.rpc('boutique_contacts', { p_order: id }),
-  ]);
-  return { order, items: items.data || [], opts: opts.data || [], pay: (pays.data || [])[0] || null, boutique: b.data, courier: k.data, contacts: ct.data || [] };
+  const k = order.courier_id ? await sb.from('couriers').select('*').eq('id', order.courier_id).single() : { data: null };
+  return { order, items: items.data || [], opts: opts.data || [], pay: (pays.data || [])[0] || null, boutique: { name: 'OFFSTEP' }, courier: k.data, contacts: [] };
 }
 export { orderBundle };
 
