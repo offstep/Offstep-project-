@@ -1,4 +1,4 @@
-// OFFSTEP · informations obligatoires du revendeur (nom, prénom, numéro) : aucune page ne s'ouvre tant qu'elles ne sont pas renseignées.
+// OFFSTEP · informations obligatoires du client (nom, prénom, numéro) : aucune page ne s'ouvre tant qu'elles ne sont pas renseignées.
 // La vraie protection est dans la base (une commande est refusée sans ces informations) ; cet écran la rend simple à respecter.
 import { sb, S, routes, handlers, go, render, toast, once } from './core.js';
 import { esc, validateSignup } from './lib.js';
@@ -22,7 +22,7 @@ async function blocked() {
   const g = G();
   if (g.done) return false;
   try { await load(); } catch { return false; }
-  if (g.role && g.role !== 'revendeur') { g.done = true; return false; }
+  if (g.role && g.role !== 'client') { g.done = true; return false; }
   g.done = g.completed;
   return !g.done;
 }
