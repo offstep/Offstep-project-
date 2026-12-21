@@ -171,6 +171,7 @@ routes.produit = async (id) => {
     S.publicPhotoIndex = 0;
   }
   const variants = variantsFor(model.id);
+  const colors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
   const photos = photosFor(model.id).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
   if (!S.publicSelection || Number(S.publicSelection.modelId) !== Number(model.id)) {
     const firstAvailable = variants.find((v) => Number(v.qty) > 0) || variants[0] || null;
@@ -191,7 +192,6 @@ routes.produit = async (id) => {
     <button class="availability-add-cart" data-act="addPublicCart" ${purchasable ? '' : 'disabled'}>Ajouter au panier</button></div>
     <small>La disponibilité sera vérifiée à nouveau au moment de la validation.</small>
   </section>`;
-  const colors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
   const qty = totalFor(model.id);
   const state = availability(qty);
   const activePhoto = Math.min(Number(S.publicPhotoIndex) || 0, Math.max(0, photos.length - 1));
