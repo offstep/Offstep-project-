@@ -1,8 +1,7 @@
 name: OFFSTEP reseller storefront checks
 on:
   push:
-    branches:
-      - "spec/001-offstep-revendeur-dropshipping"
+    branches: [main, "spec/001-offstep-revendeur-dropshipping"]
   pull_request:
     branches: [main]
 jobs:
