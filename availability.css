@@ -218,3 +218,46 @@ a{color:inherit}
 
 .availability-account-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border:1px solid var(--off-line);border-radius:999px;background:transparent;text-decoration:none;font-size:13px;font-weight:700}
 @media(max-width:640px){.availability-account-link{min-height:38px;padding:0 11px}}
+
+
+/* OFFSTEP B2B reseller storefront */
+.offstep-reseller-page{padding-bottom:90px}
+.offstep-reseller-hero{min-height:350px;background:#090b10}
+.offstep-reseller-hero h1{max-width:760px;font-size:clamp(44px,8vw,92px);line-height:.94;letter-spacing:-.075em}
+.offstep-reseller-hero h1 span{color:#9bb0ff}
+.offstep-reseller-hero p{max-width:520px;font-size:clamp(15px,2vw,18px);line-height:1.65;color:rgba(255,255,255,.76)}
+.offstep-hero-note{position:absolute;right:clamp(22px,5vw,64px);bottom:28px;color:rgba(255,255,255,.52);font:10px 'JetBrains Mono',monospace;letter-spacing:1.3px}
+.offstep-catalogue-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:36px 0 18px}
+.offstep-catalogue-heading h2{margin:8px 0 0;font-size:clamp(24px,4vw,36px);letter-spacing:-.05em}
+.offstep-catalogue-heading>strong{font-size:12px;color:var(--off-muted);white-space:nowrap}
+.offstep-product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.offstep-product-card{display:block;min-width:0;text-decoration:none;overflow:hidden;border:1px solid var(--off-line);background:#fff;transition:transform .2s,border-color .2s}
+.offstep-product-card:hover{transform:translateY(-3px);border-color:rgba(49,88,232,.38)}
+.offstep-product-card .availability-card-photo{aspect-ratio:4/4.5;background:#eceef2}
+.offstep-product-card .availability-card-photo>img{width:100%;height:100%;object-fit:cover}
+.offstep-product-card .availability-card-info{padding:16px}
+.offstep-product-card .availability-card-info h2{font-size:clamp(16px,2vw,20px);line-height:1.2;overflow-wrap:anywhere}
+.offstep-card-colors{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0;color:var(--off-muted);font-size:11px}
+.offstep-card-colors span{padding:5px 8px;border:1px solid var(--off-line);border-radius:999px}
+.offstep-product-price{font-size:16px;font-weight:700}
+.offstep-catalogue-footnote{margin-top:26px;padding:16px;border-top:1px solid var(--off-line);color:var(--off-muted);font-size:12px}
+.offstep-detail-price{display:flex;align-items:baseline;gap:10px;margin:18px 0 22px;font-size:clamp(24px,4vw,32px);font-weight:700;letter-spacing:-.04em}
+.offstep-detail-price span{font-size:12px;font-weight:500;letter-spacing:0;color:var(--off-muted)}
+.offstep-request-panel{padding:20px;border:1px solid var(--off-line);border-radius:24px;background:#fff}
+.offstep-request-heading{display:flex;flex-direction:column;gap:5px;margin-bottom:18px}
+.offstep-request-heading>span{font-size:18px;font-weight:700}
+.offstep-request-heading small,.offstep-private-stock-note{color:var(--off-muted);font-size:12px;line-height:1.5}
+.offstep-color-photo-list{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 20px}
+.offstep-color-photo{width:104px;min-height:120px;padding:7px;border:1px solid var(--off-line);border-radius:16px;background:#fff;color:var(--off-ink);font-size:12px;font-weight:600}
+.offstep-color-photo.is-selected{border:2px solid var(--off-blue);padding:6px;background:var(--off-blue-soft)}
+.offstep-color-photo-image{display:block;width:100%;aspect-ratio:1;margin-bottom:7px;overflow:hidden;border-radius:10px;background:#f0f1f4}
+.offstep-color-photo-image img{width:100%;height:100%;object-fit:cover}
+.offstep-size-select,.offstep-qty-input{margin:8px 0 18px;max-width:220px;background:#fff;color:var(--off-ink)}
+.offstep-request-panel .availability-purchase-bottom{margin-top:6px}
+.offstep-request-panel .availability-add-cart{width:100%;min-height:52px}
+.offstep-private-stock-note{display:block;margin-top:12px}
+.offstep-color-chip{min-height:38px;padding:0 12px;border:1px solid var(--off-line);border-radius:999px;background:#fff;color:var(--off-ink)}
+.offstep-color-chip.is-selected{border-color:var(--off-blue);background:var(--off-blue-soft)}
+.offstep-color-dot{display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--off-blue)}
+@media(max-width:800px){.offstep-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.offstep-product-card .availability-card-info{padding:12px}.offstep-product-card .availability-card-photo{aspect-ratio:4/5}.offstep-hero-note{position:static;margin-top:28px}}
+@media(max-width:420px){.offstep-product-grid{gap:9px}.offstep-product-card .availability-card-info{padding:10px}.offstep-product-price{font-size:14px}.offstep-color-photo{width:calc(33.333% - 7px);min-width:88px}}
