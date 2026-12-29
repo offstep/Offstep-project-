@@ -4,7 +4,9 @@ import { startSession } from './auth.js?v=20261221h';
 
 async function requireReseller() {
   const ok = await startSession();
-  return ok ? null : (document.getElementById('view')?.innerHTML || '<section class="availability-cart-page">Connexion requise.</section>');
+  if (!ok) return document.getElementById('view')?.innerHTML || '<section class="availability-cart-page">Connexion requise.</section>';
+  if (!S.profile?.profile_completed_at) { go('/profil'); return '<section class="availability-cart-page">Redirection vers tes coordonnées…</section>'; }
+  return null;
 }
 
 const modes = [
