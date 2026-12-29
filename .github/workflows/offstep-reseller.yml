@@ -1,0 +1,21 @@
+name: OFFSTEP reseller storefront checks
+on:
+  push:
+    branches:
+      - "spec/001-offstep-revendeur-dropshipping"
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --input-type=module --check < availability.js
+          node --input-type=module --check < customer-app.js
+      - name: Test reseller catalogue privacy contract
+        run: node --test tests/offstep-reseller-catalogue.test.mjs
