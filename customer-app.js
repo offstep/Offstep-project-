@@ -3,19 +3,17 @@ import { esc, fcfa, label, fmtDate, cartTotals } from './lib.js?v=20261221h';
 import { showLogin, startSession } from './auth.js?v=20261221h';
 import { orderBundle, momoPanel } from './checkout.js?v=20261221h';
 
-const catalog = () => S.publicCatalogue || { models: [], variants: [], photos: [] };
+const catalog = () => S.publicCatalogue || { models: [], photos: [] };
 async function ensurePublicCatalogue() {
   if (S.publicCatalogue) return S.publicCatalogue;
   const { data, error } = await sb.rpc('offstep_public_catalogue');
   if (error) throw error;
   S.publicCatalogue = {
     models: Array.isArray(data?.models) ? data.models : [],
-    variants: Array.isArray(data?.variants) ? data.variants : [],
     photos: Array.isArray(data?.photos) ? data.photos : [],
   };
   return S.publicCatalogue;
 }
-const variantFor = (id) => catalog().variants.find((v) => Number(v.id) === Number(id));
 const modelFor = (id) => catalog().models.find((m) => Number(m.id) === Number(id));
 const photoFor = (id) => catalog().photos.filter((p) => Number(p.model_id) === Number(id)).sort((a,b)=>(a.position||0)-(b.position||0))[0];
 const cartQty = () => S.cart.items.reduce((n, x) => n + Math.max(0, Number(x.qty) || 0), 0);
@@ -80,50 +78,49 @@ routes.panier = async () => {
   updateCartBadge();
   if (!S.cart.items.length) return `<section class="availability-cart-page">
     <a class="availability-back" href="#/catalogue">← Retour au catalogue</a>
-    <div class="availability-eyebrow">OFFSTEP · PANIER</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Ton panier</h1>
-    <div class="availability-empty"><strong>Ton panier est vide.</strong><p>Choisis une paire dans le catalogue pour commencer.</p><a class="availability-cart-cta" href="#/catalogue">Explorer le catalogue</a></div>
+    <div class="availability-eyebrow">OFFSTEP · DEMANDE</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Ma sélection</h1>
+    <div class="availability-empty"><strong>Aucun article sélectionné.</strong><p>Choisis des modèles dans le catalogue pour préparer ta demande.</p><a class="availability-cart-cta" href="#/catalogue">Explorer le catalogue</a></div>
   </section>`;
   const rows = S.cart.items.map((item, index) => {
-    const model = modelFor(item.modelId), variant = variantFor(item.variantId);
-    const available = Math.max(0, Number(variant?.qty) || 0);
-    const ok = !!variant && available >= Number(item.qty);
-    const name = model?.name || item.name || 'Sneakers';
+    const model = modelFor(item.modelId);
+    const name = model?.name || item.name || 'Chaussure';
     const price = Number(model?.price_fcfa || item.price || 0);
-    item.price = price;
+    const photo = photoFor(item.modelId);
+    const photoHtml = photo && /^https?:\/\//i.test(photo.url || '') ? `<img src="${esc(photo.url)}" alt="" loading="lazy">` : '<div class="availability-no-photo">OFFSTEP</div>';
     return `<article class="availability-cart-item">
-      ${photoHtml(item.modelId)}
+      ${photoHtml}
       <div class="availability-cart-item-main">
-        <strong>${esc(name)}</strong><small>${esc(item.color)} · Pointure ${esc(item.size)}</small>
-        <small>${fcfa(price)} · ${ok ? available + ' disponible(s)' : 'Stock insuffisant'}</small>
+        <strong>${esc(name)}</strong>
+        <small>${esc(item.color || 'Couleur à confirmer')} · Pointure souhaitée ${esc(item.requestedSize || item.size || '')}</small>
+        <small>${price > 0 ? fcfa(price) : 'Prix à confirmer'} · ${Number(item.qty)} paire(s)</small>
         <div class="availability-cart-actions">
-          <button data-act="cartDec" data-i="${index}" aria-label="Diminuer">−</button><b>${item.qty}</b><button data-act="cartInc" data-i="${index}" aria-label="Augmenter" ${Number(item.qty) >= available ? 'disabled' : ''}>+</button>
+          <button data-act="cartDec" data-i="${index}" aria-label="Diminuer">−</button><b>${item.qty}</b><button data-act="cartInc" data-i="${index}" aria-label="Augmenter">+</button>
           <button class="availability-cart-remove" data-act="cartRemove" data-i="${index}">Retirer</button>
         </div>
-      </div><b>${fcfa(price * Number(item.qty))}</b>
+      </div><b>${price > 0 ? fcfa(price * Number(item.qty)) : '—'}</b>
     </article>`;
   }).join('');
-  const totals = cartTotalsNow();
-  const valid = S.cart.items.every((item) => {
-    const v = variantFor(item.variantId), m = modelFor(item.modelId);
-    return v && m && Number(v.qty) >= Number(item.qty) && Number(m.price_fcfa) > 0;
-  });
+  const subtotal = S.cart.items.reduce((sum, item) => {
+    const model = modelFor(item.modelId);
+    return sum + Math.max(0, Number(model?.price_fcfa || item.price || 0)) * Math.max(1, Number(item.qty) || 1);
+  }, 0);
   return `<section class="availability-cart-page">
-    <a class="availability-back" href="#/catalogue">← Continuer les achats</a>
-    <div class="availability-eyebrow">OFFSTEP · PANIER</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Ton panier</h1>
+    <a class="availability-back" href="#/catalogue">← Continuer la sélection</a>
+    <div class="availability-eyebrow">OFFSTEP · DEMANDE REVENDEUR</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Ma sélection</h1>
+    <p style="color:var(--off-muted);line-height:1.6">Vérifie les modèles, les couleurs et les pointures souhaitées avant de poursuivre.</p>
     <div style="display:grid;gap:12px;margin-top:20px">${rows}</div>
     <div class="availability-cart-summary">
-      <div style="display:flex;justify-content:space-between;gap:10px"><span>Sous-total des paires</span><b>${fcfa(totals.shoes)}</b></div>
-      <div class="availability-cart-total"><span>Total articles</span><strong>${fcfa(totals.total)}</strong></div>
-      <small style="display:block;margin-top:10px;color:var(--off-muted)">Les frais de livraison éventuels sont réglés séparément au livreur. Le stock sera vérifié à la validation.</small>
-      <button class="availability-cart-cta" data-act="startCustomerCheckout" ${valid ? '' : 'disabled'}>Continuer vers la commande</button>
-      ${valid ? '' : '<p style="color:var(--off-red);font-size:12px">Une pointure de ton panier n’est plus disponible. Mets à jour ton panier pour continuer.</p>'}
+      <div style="display:flex;justify-content:space-between;gap:10px"><span>Sous-total indicatif</span><b>${subtotal > 0 ? fcfa(subtotal) : 'À confirmer'}</b></div>
+      <small style="display:block;margin-top:10px;color:var(--off-muted)">La disponibilité et les éventuelles substitutions sont vérifiées en privé par OFFSTEP. Aucune information de stock n'est communiquée dans cet espace.</small>
+      <button class="availability-cart-cta" disabled aria-disabled="true">Finalisation de commande en cours d'intégration</button>
     </div>
   </section>`;
 };
 handlers.cartInc = async (el) => {
-  const i = Number(el.dataset.i), item = S.cart.items[i], v = item && variantFor(item.variantId);
-  if (!item || !v || item.qty >= Number(v.qty)) return;
-  item.qty++; persist(); await render(true); updateCartBadge();
+  const item = S.cart.items[Number(el.dataset.i)];
+  if (!item) return;
+  item.qty = Math.min(99, Math.max(1, Number(item.qty) + 1));
+  persist(); await render(true); updateCartBadge();
 };
 handlers.cartDec = async (el) => {
   const i = Number(el.dataset.i), item = S.cart.items[i];
@@ -140,7 +137,18 @@ handlers.startCustomerCheckout = () => { S.checkout.token = null; go('/livraison
 for (const name of ['livraison', 'paiement', 'confirmation']) {
   const original = routes[name];
   if (!original) continue;
-  routes[name] = async (...args) => protectedPage(() => original(...args));
+  routes[name] = async (...args) => {
+    if (S.cart.items.some((item) => !item.variantId)) {
+      return `<section class="availability-cart-page">
+        <a class="availability-back" href="#/panier">← Retour à ma sélection</a>
+        <div class="availability-eyebrow">OFFSTEP · COMMANDE REVENDEUR</div>
+        <h1 style="font-size:clamp(32px,6vw,48px);letter-spacing:-.05em">Finalisation en préparation</h1>
+        <p style="color:var(--off-muted);line-height:1.6">Le nouveau parcours de commande vérifie les demandes auprès du système OFFSTEP sans exposer le stock interne. Il sera activé lorsque les règles de substitution et les options de livraison seront raccordées.</p>
+        <a class="availability-cart-cta" href="#/catalogue">Retourner au catalogue</a>
+      </section>`;
+    }
+    return protectedPage(() => original(...args));
+  };
 }
 
 routes.commandes = () => protectedPage(async () => {

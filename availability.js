@@ -1,151 +1,116 @@
 import { S, sb, routes, NAVCONF, handlers, render, persist, go, toast } from './core.js?v=20261221h';
-import { esc } from './lib.js?v=20261221h';
+import { esc, fcfa } from './lib.js?v=20261221h';
 
 NAVCONF.home = 'catalogue';
 NAVCONF.items = [];
 NAVCONF.badge = () => 0;
 
 const clean = (value) => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const photoUrl = (value) => /^https?:\/\//i.test(String(value || '')) ? String(value) : '';
-const all = () => S.publicCatalogue || { models: [], variants: [], photos: [] };
+const safePhoto = (value) => /^https?:\/\//i.test(String(value || '')) ? String(value) : '';
+const all = () => S.publicCatalogue || { models: [], photos: [] };
+const sizes = Array.from({ length: 11 }, (_, i) => i + 36);
 
 async function loadCatalogue(force = false) {
   if (S.publicCatalogue && !force) return S.publicCatalogue;
   const { data, error } = await sb.rpc('offstep_public_catalogue');
   if (error) throw error;
-  if (!data || !Array.isArray(data.models) || !Array.isArray(data.variants)) {
-    throw new Error('Le catalogue est momentanément indisponible.');
-  }
+  if (!data || !Array.isArray(data.models)) throw new Error('Le catalogue est momentanément indisponible.');
+  // Défense en profondeur : ne conserve que les champs nécessaires à la vitrine.
   S.publicCatalogue = {
-    models: data.models,
-    variants: data.variants,
-    photos: Array.isArray(data.photos) ? data.photos : [],
+    models: data.models.map((m) => ({
+      id: m.id, name: m.name, ref: m.ref, brand: m.brand,
+      price_fcfa: m.price_fcfa, description: m.description,
+      category_id: m.category_id,
+      colors: Array.isArray(m.colors) ? m.colors : [],
+    })),
+    photos: (Array.isArray(data.photos) ? data.photos : []).map((p) => ({
+      id: p.id, model_id: p.model_id, color: p.color,
+      url: p.url, thumb_url: p.thumb_url, position: p.position,
+    })),
   };
   return S.publicCatalogue;
 }
 
-const variantsFor = (id) => all().variants.filter((v) => Number(v.model_id) === Number(id));
-const photosFor = (id) => all().photos.filter((p) => Number(p.model_id) === Number(id));
-const totalFor = (id, size = null) => variantsFor(id)
-  .filter((v) => size == null || Number(v.size) === Number(size))
-  .reduce((sum, v) => sum + Math.max(0, Number(v.qty) || 0), 0);
-
-function availability(qty) {
-  if (qty <= 0) return { label: 'Épuisé', cls: 'out' };
-  if (qty <= 2) return { label: 'Stock limité', cls: 'low' };
-  return { label: 'Disponible', cls: 'ok' };
+function photosFor(id) {
+  return all().photos.filter((p) => Number(p.model_id) === Number(id)).sort((a,b) => (a.position || 0) - (b.position || 0));
 }
-function quantityLabel(qty) {
-  return qty > 0 ? `${qty} paire${qty > 1 ? 's' : ''} disponible${qty > 1 ? 's' : ''}` : 'Aucune paire disponible';
-}
-function firstPhoto(id) {
-  return photosFor(id).slice().sort((a, b) => (a.position || 0) - (b.position || 0))[0] || null;
+function photoFor(id, color = '') {
+  const photos = photosFor(id);
+  return (color && photos.find((p) => clean(p.color) === clean(color))) || photos[0] || null;
 }
 function photoMarkup(photo, alt, cls = '') {
-  const url = photoUrl(photo && photo.url);
+  const url = safePhoto(photo && (photo.url || photo.thumb_url));
   return url
     ? `<img class="${cls}" src="${esc(url)}" alt="${esc(alt)}" loading="lazy" decoding="async">`
     : `<div class="availability-no-photo ${cls}">OFFSTEP</div>`;
 }
-function stackedPhotoMarkup(photo, alt) {
-  const url = photoUrl(photo && photo.url);
-  if (!url) return '<div class="availability-no-photo">OFFSTEP</div>';
-  return `<img class="availability-card-bg" src="${esc(url)}" alt="" aria-hidden="true" loading="lazy" decoding="async">
-    <img class="availability-card-fg" src="${esc(url)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+function priceMarkup(model) {
+  const price = Number(model.price_fcfa);
+  return Number.isFinite(price) && price > 0 ? fcfa(price) : 'Prix sur demande';
 }
-
-function cardMarkup(model) {
-  const size = S.publicSize || null;
-  const qty = totalFor(model.id, size);
-  const state = availability(qty);
-  const photo = firstPhoto(model.id);
-  return `<a class="availability-card" href="#/produit/${model.id}">
-    <div class="availability-card-photo">${stackedPhotoMarkup(photo, model.name)}
-      <span class="availability-card-index">OFFSTEP SELECT</span>
-    </div>
-    <div class="availability-card-info">
-      <div class="availability-brand">${esc(model.brand || 'Sneakers')}</div>
-      <h2>${esc(model.name)}</h2>
-      <div class="availability-card-bottom">
-        <div class="availability-stock ${state.cls}"><span class="availability-dot"></span>${state.label}</div>
-        <span class="availability-card-arrow" aria-hidden="true">↗</span>
-      </div>
-      <div class="availability-qty">${quantityLabel(qty)}${size ? ` · pointure ${size}` : ''}</div>
-    </div>
-  </a>`;
+function colorMarkup(colors, selected = '') {
+  if (!colors.length) return '<span class="offstep-color-note">Couleurs à confirmer</span>';
+  return colors.map((color) => `<button type="button" class="offstep-color-chip ${color === selected ? 'is-selected' : ''}" data-act="publicSelectColor" data-v="${esc(color)}" aria-pressed="${color === selected}"><span class="offstep-color-dot" aria-hidden="true"></span>${esc(color)}</button>`).join('');
 }
-
 function filteredModels() {
   const q = clean(S.publicQuery);
   return all().models.filter((m) => {
-    const text = clean([m.name, m.brand, m.ref, m.description].join(' '));
-    const rows = variantsFor(m.id);
-    const hasSize = !S.publicSize || rows.some((v) => Number(v.size) === Number(S.publicSize));
-    const hasStock = !S.publicAvailableOnly || rows.some((v) => Number(v.qty) > 0 && (!S.publicSize || Number(v.size) === Number(S.publicSize)));
-    return (!q || text.includes(q)) &&
-      (!S.publicBrand || clean(m.brand) === clean(S.publicBrand)) &&
-      hasSize && hasStock;
+    const text = clean([m.name, m.brand, m.ref, m.description, ...(m.colors || [])].join(' '));
+    return !q || text.includes(q);
   });
+}
+function cardMarkup(model) {
+  const colors = model.colors || [];
+  const photo = photoFor(model.id);
+  return `<a class="availability-card offstep-product-card" href="#/produit/${encodeURIComponent(model.id)}">
+    <div class="availability-card-photo">${photoMarkup(photo, model.name)}
+      <span class="availability-card-index">OFFSTEP · COLLECTION</span>
+    </div>
+    <div class="availability-card-info">
+      <div class="availability-brand">${esc(model.brand || 'Sélection OFFSTEP')}</div>
+      <h2>${esc(model.name)}</h2>
+      <div class="offstep-card-colors">${colors.slice(0, 4).map((c) => `<span>${esc(c)}</span>`).join('')}</div>
+      <div class="availability-card-bottom">
+        <strong class="offstep-product-price">${priceMarkup(model)}</strong>
+        <span class="availability-card-arrow" aria-hidden="true">↗</span>
+      </div>
+    </div>
+  </a>`;
 }
 function gridMarkup() {
   const models = filteredModels();
-  if (!models.length) return '<div class="availability-empty"><strong>Aucun résultat pour le moment.</strong><p>Essaie une autre marque, une autre pointure ou enlève le filtre de disponibilité.</p><button class="availability-reset" data-act="publicReset">Réinitialiser les filtres</button></div>';
+  if (!models.length) return '<div class="availability-empty"><strong>Aucun modèle trouvé.</strong><p>Essaie un autre nom ou une autre référence.</p><button class="availability-reset" data-act="publicReset">Effacer la recherche</button></div>';
   return models.map(cardMarkup).join('');
 }
 function countLabel() {
   const n = filteredModels().length;
   return `${n} modèle${n > 1 ? 's' : ''}`;
 }
-function filterMarkup(brands, sizes) {
-  return `<div class="availability-toolbar">
-    <div class="availability-filter-block">
-      <div class="availability-filter-label">Marques</div>
-      <div class="availability-chips">
-        <button class="availability-chip ${!S.publicBrand ? 'active' : ''}" data-act="publicBrand" data-v="">Toutes</button>
-        ${brands.map((b) => `<button class="availability-chip ${clean(S.publicBrand) === clean(b) ? 'active' : ''}" data-act="publicBrand" data-v="${esc(b)}">${esc(b)}</button>`).join('')}
-      </div>
-    </div>
-    <div class="availability-filter-block">
-      <div class="availability-filter-label">Pointure</div>
-      <div class="availability-chips">
-        <button class="availability-chip ${!S.publicSize ? 'active' : ''}" data-act="publicSize" data-v="">Toutes</button>
-        ${sizes.map((n) => `<button class="availability-chip ${Number(S.publicSize) === n ? 'active' : ''}" data-act="publicSize" data-v="${n}">${n}</button>`).join('')}
-      </div>
-    </div>
-    <div class="availability-filter-actions">
-      <button class="availability-stock-filter ${S.publicAvailableOnly ? 'active' : ''}" data-act="publicAvailable" aria-pressed="${!!S.publicAvailableOnly}">
-        <span class="availability-filter-check">${S.publicAvailableOnly ? '✓' : ''}</span> Disponibles uniquement
-      </button>
-      <button class="availability-reset-link" data-act="publicReset">Effacer</button>
-    </div>
-  </div>`;
-}
-
 routes.catalogue = async () => {
   await loadCatalogue();
-  const brands = [...new Set(all().models.map((m) => m.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const sizes = [...new Set(all().variants.map((v) => Number(v.size)).filter((n) => n > 0))].sort((a, b) => a - b);
-  return `<section class="availability-page">
-    <div class="availability-hero">
-      <div class="availability-eyebrow"><span class="availability-eyebrow-mark"></span> LE CATALOGUE OFFSTEP</div>
-      <h1>Trouve ta paire.<br><span>Vérifie son stock.</span></h1>
-      <p>Explore les modèles, compare les couleurs et consulte les pointures disponibles chez OFFSTEP.</p>
-      <a class="availability-hero-link" href="#availability-results">Explorer le catalogue <span aria-hidden="true">↓</span></a>
+  return `<section class="availability-page offstep-reseller-page">
+    <div class="availability-hero offstep-reseller-hero">
+      <div class="availability-eyebrow"><span class="availability-eyebrow-mark"></span> OFFSTEP · ESPACE REVENDEURS</div>
+      <h1>Votre prochain<br><span>best-seller.</span></h1>
+      <p>Découvrez notre sélection de chaussures et préparez vos demandes de commande en quelques instants.</p>
+      <a class="availability-hero-link" href="#availability-results">Découvrir le catalogue <span aria-hidden="true">↓</span></a>
+      <div class="offstep-hero-note">CATALOGUE PROFESSIONNEL · FOURNISSEUR DROPSHIPPING</div>
     </div>
     <div class="availability-discovery" id="availability-results">
+      <div class="offstep-catalogue-heading">
+        <div><span class="availability-results-kicker">LA SÉLECTION OFFSTEP</span><h2>Catalogue professionnel</h2></div>
+        <strong id="availabilityCount">${countLabel()}</strong>
+      </div>
       <div class="availability-search-wrap">
         <span aria-hidden="true">⌕</span>
-        <input class="availability-search" type="search" placeholder="Nom d’une paire, marque, référence…" aria-label="Rechercher une paire" value="${esc(S.publicQuery || '')}" data-input-act="publicSearch">
+        <input class="availability-search" type="search" placeholder="Rechercher un modèle, une marque…" aria-label="Rechercher un modèle" value="${esc(S.publicQuery || '')}" data-input-act="publicSearch">
         <span class="availability-search-hint">RECHERCHER</span>
       </div>
-      ${filterMarkup(brands, sizes)}
-      <div class="availability-results-head"><div><span class="availability-results-kicker">SÉLECTION OFFSTEP</span><strong id="availabilityCount">${countLabel()}</strong></div><span>Disponibilité globale · Stock OFFSTEP</span></div>
-      <div class="availability-grid" id="availabilityGrid">${gridMarkup()}</div>
-      <div class="availability-footnote"><span class="availability-footnote-mark"></span> Les disponibilités sont calculées à partir des stocks enregistrés et peuvent évoluer à tout moment.</div>
+      <div class="availability-grid offstep-product-grid" id="availabilityGrid">${gridMarkup()}</div>
+      <div class="offstep-catalogue-footnote">Chaque demande est vérifiée par notre équipe avant confirmation.</div>
     </div>
   </section>`;
 };
-
 function refreshResults() {
   const grid = document.getElementById('availabilityGrid');
   const count = document.getElementById('availabilityCount');
@@ -153,68 +118,32 @@ function refreshResults() {
   if (count) count.textContent = countLabel();
 }
 handlers.publicSearch = (el) => { S.publicQuery = el.value; refreshResults(); };
-handlers.publicBrand = async (el) => { S.publicBrand = el.dataset.v || ''; await render(true); };
-handlers.publicSize = async (el) => { S.publicSize = Number(el.dataset.v) || null; await render(true); };
-handlers.publicAvailable = async () => { S.publicAvailableOnly = !S.publicAvailableOnly; await render(true); };
-handlers.publicReset = async () => {
-  S.publicQuery = ''; S.publicBrand = ''; S.publicSize = null; S.publicAvailableOnly = false;
-  await render(true);
-};
+handlers.publicReset = async () => { S.publicQuery = ''; await render(true); };
 
 routes.produit = async (id) => {
   await loadCatalogue();
-  const model = all().models.find((m) => Number(m.id) === Number(id));
-  if (!model) return '<div class="availability-empty availability-page">Cette paire est introuvable ou n’est plus publiée.</div>';
+  const model = all().models.find((m) => String(m.id) === String(id));
+  if (!model) return '<div class="availability-empty availability-page">Ce modèle n’est pas disponible dans le catalogue.</div>';
+  const photos = photosFor(model.id);
   if (Number(S.publicPhotoModel) !== Number(model.id)) {
     S.publicPhotoModel = Number(model.id);
     S.publicPhotoIndex = 0;
   }
-  const variants = variantsFor(model.id);
-  const colors = [...new Set(variants.map((v) => v.color).filter(Boolean))];
-  const photos = photosFor(model.id).slice().sort((a, b) => (a.position || 0) - (b.position || 0));
-  if (!S.publicSelection || Number(S.publicSelection.modelId) !== Number(model.id)) {
-    const firstAvailable = variants.find((v) => Number(v.qty) > 0) || variants[0] || null;
-    S.publicSelection = { modelId: Number(model.id), color: firstAvailable ? firstAvailable.color : (variants[0] && variants[0].color) || '', size: firstAvailable ? Number(firstAvailable.size) : null, qty: 1 };
+  const colors = model.colors || [];
+  if (!S.publicSelection || String(S.publicSelection.modelId) !== String(model.id)) {
+    S.publicSelection = { modelId: model.id, color: colors[0] || '', size: 40, qty: 1 };
   }
   const selection = S.publicSelection;
-  const colorRows = variants.filter((v) => v.color === selection.color).sort((a, b) => Number(a.size) - Number(b.size));
-  const selectedVariant = colorRows.find((v) => Number(v.size) === Number(selection.size));
-  const selectedQty = selectedVariant ? Math.max(0, Number(selectedVariant.qty) || 0) : 0;
-  const purchasable = !!selectedVariant && selectedQty > 0 && Number(model.price_fcfa) > 0;
-  const purchaseMarkup = `<section class="availability-purchase">
-    <div class="availability-purchase-top"><span class="availability-stock ${selectedQty > 0 ? availability(selectedQty).cls : 'out'}"><span class="availability-dot"></span>${selectedQty > 0 ? quantityLabel(selectedQty) : 'Indisponible'}</span></div>
-    <div class="availability-filter-label">Couleur</div>
-    <div class="availability-chips">${colors.map((c) => `<button class="availability-chip ${c === selection.color ? 'active' : ''}" data-act="publicSelectColor" data-v="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <div class="availability-filter-label" style="margin-top:12px">Pointure</div>
-    <div class="availability-chips">${colorRows.map((v) => `<button class="availability-chip ${Number(v.size) === Number(selection.size) ? 'active' : ''}" ${Number(v.qty) <= 0 ? 'disabled' : ''} data-act="publicSelectSize" data-v="${Number(v.size)}">${Number(v.size)} ${Number(v.qty) <= 0 ? '· Épuisé' : ''}</button>`).join('')}</div>
-    <div class="availability-purchase-bottom"><div class="availability-qty-control"><button data-act="publicQtyDec" aria-label="Diminuer">−</button><strong>${selection.qty}</strong><button data-act="publicQtyInc" aria-label="Augmenter">+</button></div>
-    <button class="availability-add-cart" data-act="addPublicCart" ${purchasable ? '' : 'disabled'}>Ajouter au panier</button></div>
-    <small>La disponibilité sera vérifiée à nouveau au moment de la validation.</small>
-  </section>`;
-  const qty = totalFor(model.id);
-  const state = availability(qty);
+  if (selection.color && !colors.includes(selection.color)) selection.color = colors[0] || '';
   const activePhoto = Math.min(Number(S.publicPhotoIndex) || 0, Math.max(0, photos.length - 1));
-  const mainPhoto = photos[activePhoto] || firstPhoto(model.id);
-  const grouped = colors.map((color) => {
-    const rows = variants.filter((v) => v.color === color).sort((a, b) => Number(a.size) - Number(b.size));
-    const colorQty = rows.reduce((sum, v) => sum + Math.max(0, Number(v.qty) || 0), 0);
-    const colorState = availability(colorQty);
-    return `<section class="availability-color-group">
-      <div class="availability-color-head"><h3>${esc(color)}</h3><span class="availability-stock ${colorState.cls}"><span class="availability-dot"></span>${colorState.label}</span></div>
-      <div class="availability-size-list">
-        ${rows.map((v) => {
-          const n = Math.max(0, Number(v.qty) || 0);
-          const s = availability(n);
-          return `<div class="availability-size-row">
-            <strong>${Number(v.size)}</strong>
-            <span class="availability-stock ${s.cls}"><span class="availability-dot"></span>${s.label}</span>
-            <small>${quantityLabel(n)}</small>
-          </div>`;
-        }).join('')}
-      </div>
-    </section>`;
+  const mainPhoto = photos[activePhoto] || photoFor(model.id, selection.color);
+  const colorPhotos = colors.map((color) => {
+    const photo = photoFor(model.id, color);
+    return `<button type="button" class="offstep-color-photo ${color === selection.color ? 'is-selected' : ''}" data-act="publicSelectColor" data-v="${esc(color)}" aria-pressed="${color === selection.color}">
+      <span class="offstep-color-photo-image">${photoMarkup(photo, `${model.name} ${color}`)}</span><span>${esc(color)}</span>
+    </button>`;
   }).join('');
-  return `<section class="availability-page availability-detail">
+  return `<section class="availability-page availability-detail offstep-product-detail">
     <a class="availability-back" href="#/catalogue"><span aria-hidden="true">←</span> Retour au catalogue</a>
     <div class="availability-detail-layout">
       <div class="availability-detail-gallery">
@@ -223,54 +152,57 @@ routes.produit = async (id) => {
       </div>
       <div class="availability-detail-copy">
         <div class="availability-detail-title">
-          <div class="availability-brand">${esc(model.brand || 'Sneakers')}</div>
+          <div class="availability-brand">${esc(model.brand || 'Sélection OFFSTEP')}</div>
           <h1>${esc(model.name)}</h1>
           ${model.ref ? `<div class="availability-ref">Référence · ${esc(model.ref)}</div>` : ''}
         </div>
-        <div class="availability-total-card">
-          <div><span class="availability-filter-label">Disponibilité globale</span><strong class="availability-stock ${state.cls}"><span class="availability-dot"></span>${state.label}</strong></div>
-          <b>${quantityLabel(qty)}</b>
-          <small>Quantité disponible dans le stock unique OFFSTEP.</small>
-        </div>
+        <div class="offstep-detail-price">${priceMarkup(model)} <span>Prix revendeur</span></div>
         ${model.description ? `<p class="availability-description">${esc(model.description)}</p>` : ''}
-        ${purchaseMarkup}
-        <div class="availability-variants-head"><h2>Couleurs & pointures</h2><p>Consulte le stock disponible pour chaque déclinaison.</p></div>
-        ${grouped || '<div class="availability-empty">Les pointures ne sont pas encore renseignées pour ce modèle.</div>'}
+        <section class="availability-purchase offstep-request-panel">
+          <div class="offstep-request-heading"><span>Préparer une demande</span><small>Le stock est vérifié en interne par OFFSTEP.</small></div>
+          <label class="availability-filter-label">Couleur souhaitée</label>
+          <div class="offstep-color-photo-list">${colorPhotos || '<span class="offstep-color-note">Couleur à confirmer avec OFFSTEP</span>'}</div>
+          <label class="availability-filter-label" for="offstepRequestedSize">Pointure souhaitée</label>
+          <select id="offstepRequestedSize" class="availability-search offstep-size-select" data-change-act="publicSizeChange">
+            ${sizes.map((n) => `<option value="${n}" ${Number(selection.size) === n ? 'selected' : ''}>${n}</option>`).join('')}
+          </select>
+          <label class="availability-filter-label" for="offstepRequestedQty">Quantité</label>
+          <input id="offstepRequestedQty" class="availability-search offstep-qty-input" type="number" min="1" max="99" step="1" value="${Math.max(1, Number(selection.qty) || 1)}" data-change-act="publicQtyChange">
+          <div class="availability-purchase-bottom">
+            <button class="availability-add-cart" data-act="addPublicCart">Ajouter à ma demande</button>
+          </div>
+          <small class="offstep-private-stock-note">La confirmation dépend de la vérification interne et des règles de substitution OFFSTEP.</small>
+        </section>
       </div>
     </div>
   </section>`;
 };
-handlers.publicPhoto = async (el) => {
-  S.publicPhotoIndex = Number(el.dataset.v) || 0;
-  await render(true);
-};
-
+handlers.publicPhoto = async (el) => { S.publicPhotoIndex = Number(el.dataset.v) || 0; await render(true); };
 handlers.publicSelectColor = async (el) => {
-  const rows = variantsFor(S.publicSelection.modelId).filter((v) => v.color === el.dataset.v).sort((a, b) => Number(a.size) - Number(b.size));
-  const first = rows.find((v) => Number(v.qty) > 0) || rows[0];
-  S.publicSelection.color = el.dataset.v;
-  S.publicSelection.size = first ? Number(first.size) : null;
-  S.publicSelection.qty = 1;
+  S.publicSelection.color = el.dataset.v || '';
+  const index = photosFor(S.publicSelection.modelId).findIndex((p) => clean(p.color) === clean(S.publicSelection.color));
+  if (index >= 0) S.publicPhotoIndex = index;
   await render(true);
 };
-handlers.publicSelectSize = async (el) => { S.publicSelection.size = Number(el.dataset.v); S.publicSelection.qty = 1; await render(true); };
-handlers.publicQtyInc = async () => {
-  const v = variantsFor(S.publicSelection.modelId).find((x) => x.color === S.publicSelection.color && Number(x.size) === Number(S.publicSelection.size));
-  S.publicSelection.qty = Math.min(Math.max(1, Number(v && v.qty) || 1), Number(S.publicSelection.qty || 1) + 1);
-  await render(true);
-};
-handlers.publicQtyDec = async () => { S.publicSelection.qty = Math.max(1, Number(S.publicSelection.qty || 1) - 1); await render(true); };
+handlers.publicSizeChange = (el) => { S.publicSelection.size = Number(el.value) || 40; };
+handlers.publicQtyChange = (el) => { S.publicSelection.qty = Math.min(99, Math.max(1, Number(el.value) || 1)); };
 handlers.addPublicCart = () => {
-  const model = all().models.find((m) => Number(m.id) === Number(S.publicSelection.modelId));
-  const v = variantsFor(S.publicSelection.modelId).find((x) => x.color === S.publicSelection.color && Number(x.size) === Number(S.publicSelection.size));
-  const qty = Math.max(1, Number(S.publicSelection.qty) || 1);
-  if (!model || !v || Number(v.qty) < qty || !Number(model.price_fcfa)) throw new Error('Cette pointure n’est plus disponible.');
-  const existing = S.cart.items.find((x) => Number(x.variantId) === Number(v.id));
-  if (existing) existing.qty = Math.min(Number(v.qty), existing.qty + qty);
-  else S.cart.items.push({ variantId: v.id, modelId: model.id, name: model.name, color: v.color, size: Number(v.size), qty, price: Number(model.price_fcfa) });
+  const model = all().models.find((m) => String(m.id) === String(S.publicSelection.modelId));
+  if (!model) throw new Error('Ce modèle n’est plus dans le catalogue.');
+  const selection = S.publicSelection;
+  const item = {
+    modelId: model.id,
+    name: model.name,
+    color: selection.color || null,
+    requestedSize: Number(selection.size) || 40,
+    size: Number(selection.size) || 40,
+    qty: Math.min(99, Math.max(1, Number(selection.qty) || 1)),
+    price: Number(model.price_fcfa) || 0,
+  };
+  const existing = S.cart.items.find((x) => String(x.modelId) === String(item.modelId) && String(x.color || '') === String(item.color || '') && Number(x.requestedSize || x.size) === item.requestedSize);
+  if (existing) existing.qty = Math.min(99, Number(existing.qty) + item.qty);
+  else S.cart.items.push(item);
   persist();
-  const count = document.getElementById('cartCount');
-  if (count) { count.textContent = S.cart.items.reduce((n, x) => n + Number(x.qty || 0), 0); count.hidden = false; }
-  toast('Paire ajoutée au panier');
+  toast('Demande ajoutée au panier');
   go('/panier');
 };

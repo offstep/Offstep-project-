@@ -1,0 +1,23 @@
+{
+  "name": "OFFSTEP — Espace revendeurs",
+  "stack": "vanilla",
+  "capabilities": ["server-pricing", "database", "merchant-account", "manual-verification"],
+  "modules": [
+    "header-nav",
+    "hero",
+    "product-grid",
+    "product-card",
+    "product-detail",
+    "search-filter-sort",
+    "variants",
+    "cart",
+    "checkout",
+    "order-management",
+    "media-management"
+  ],
+  "notes": {
+    "adaptation": "Modules intégrés à l'application JavaScript vanilla + Supabase existante, sans génération d'une nouvelle boutique.",
+    "custom": ["catalogue revendeur sans stock exposé", "sélecteur de pointure souhaitée", "moteur de substitution côté serveur", "trois modes logistiques", "comptabilité de dropshipping"],
+    "not_yet_implemented": ["confirmation de substitution", "livraison OFFSTEP au client final", "remise au transporteur du revendeur", "flux de reversement revendeur"]
+  }
+}
