@@ -116,9 +116,6 @@ routes.panier = async () => {
     </div>
   </section>`;
 };
-function photoFor(modelId) {
-  return catalog().photos.filter((p) => Number(p.model_id) === Number(modelId)).sort((a,b)=>(a.position||0)-(b.position||0))[0];
-}
 handlers.cartInc = async (el) => {
   const item = S.cart.items[Number(el.dataset.i)];
   if (!item) return;
