@@ -1,21 +1,14 @@
-import { S, render } from './core.js?v=20261221h';
-import './availability.js?v=20261221h';
+import { render } from './core.js?v=20261221h';
+import './availability.js?v=20261229a';
 import './auth.js?v=20261221h';
 import './checkout.js?v=20261221h';
-import './customer-app.js?v=20261221h';
+import './customer-app.js?v=20261229a';
 import './icons3d.js?v=20261221h';
 
-// Catalogue public : aucune connexion requise. Les quantités sont recalculées périodiquement.
+// Le catalogue revendeur ne reçoit plus de données de stock : aucun rafraîchissement d'inventaire côté navigateur.
 (async function boot() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261221h').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261229a').catch(() => {});
   const afterAuth = localStorage.getItem('offstep.afterAuth');
   if (afterAuth) { localStorage.removeItem('offstep.afterAuth'); location.hash = afterAuth; }
   await render();
-  const refresh = async () => {
-    if (document.hidden) return;
-    S.publicCatalogue = null;
-    await render(true);
-  };
-  setInterval(refresh, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();
