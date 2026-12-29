@@ -3,59 +3,47 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f3ef">
-<meta name="description" content="OFFSTEP : catalogue professionnel et dropshipping pour revendeurs.">
-<title>OFFSTEP — Espace revendeurs</title>
-<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0a0c14">
+<meta name="description" content="OFFSTEP fournit les revendeurs de chaussures : catalogue professionnel et dropshipping.">
+<title>OFFSTEP — Le stock de chaussures des revendeurs</title>
 <link rel="icon" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=20261221h">
-<link rel="stylesheet" href="./availability.css?v=20261229a">
-<link rel="stylesheet" href="./theme.css?v=20261230b">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#0a0c14;--steel:#7086a8;--aqua:#7fe3e0;--txt:#f4f6fa;--mut:#b4bed0}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{background:var(--ink);color:var(--txt);font:16px/1.6 'Space Grotesk',system-ui,sans-serif;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-2;background:radial-gradient(60% 45% at 85% 12%,#33507f,transparent 70%),radial-gradient(55% 40% at 5% 65%,#14565c,transparent 70%),var(--ink)}
+#scene{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}.wrap{max-width:1060px;margin:auto;padding:0 20px}a{color:inherit}:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:18px}header img{width:140px;height:auto}
+.glass{background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.18);border-radius:22px;backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 50px -28px #000}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:99px;text-decoration:none;font-weight:700;border:1px solid rgba(255,255,255,.3)}.btn.main{background:var(--txt);color:var(--ink);border-color:var(--txt)}
+.hero{min-height:88vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:48px}h1{font-size:clamp(40px,8vw,84px);line-height:1;letter-spacing:-.035em;max-width:11ch}.hero p{margin:20px 0 26px;max-width:44ch;color:var(--mut)}
+.row{display:flex;gap:12px;flex-wrap:wrap}section{padding:80px 0}h2{font-size:clamp(28px,4.5vw,44px);line-height:1.1;letter-spacing:-.02em;margin-bottom:28px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));perspective:900px}.card{padding:26px;transition:transform .25s}.card h3{font-size:21px;margin-bottom:8px}.card p,details p{color:var(--mut)}
+ol{list-style:none;padding:0;display:grid;gap:14px;counter-reset:s}ol li{counter-increment:s;padding:22px 22px 22px 76px;position:relative}ol li::before{content:counter(s);position:absolute;left:22px;top:22px;font-size:36px;font-weight:700;color:var(--aqua);line-height:1}
+details{padding:18px 22px;margin-bottom:12px}summary{cursor:pointer;font-weight:700}details p{margin-top:10px}.end{padding:40px 24px;text-align:center}.end .row{justify-content:center}footer{padding:30px 0 calc(30px + env(safe-area-inset-bottom,0px));color:var(--mut);text-align:center}
+.js .rv{opacity:0;transform:translateY(35px);transition:opacity .7s,transform .7s}.js .rv.in{opacity:1;transform:none}
+@media(max-width:520px){header .btn{min-height:44px;padding:0 16px;font-size:14px}.hero{min-height:78vh}section{padding:58px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .rv{opacity:1;transform:none;transition:none}}
+</style>
 </head>
 <body>
-<div class="app">
-  <header class="hdr">
-    <a class="logo" href="#/accueil" aria-label="OFFSTEP, accueil"><img src="./logo.png" alt="OFFSTEP" width="153" height="26"></a>
-    <div class="hdr-r">
-      <span class="availability-header-note">ESPACE REVENDEURS · CATALOGUE PRO</span>
-      <a class="availability-account-link" href="#/compte">Compte</a>
-      <a class="availability-cart-link" href="#/panier" aria-label="Ouvrir le panier">Panier <span id="cartCount" hidden>0</span></a>
-      <a class="ib" href="#/catalogue" aria-label="Revenir au catalogue"><span class="i3w" data-i3="search"></span></a>
-    </div>
-  </header>
-  <main id="view"><div class="loading mono">Chargement du catalogue…</div></main>
-</div>
-<nav id="nav" class="nav glass" hidden></nav>
-<div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./fx.js?v=20261221h"></script>
+<div class="bg"></div><canvas id="scene" aria-hidden="true"></canvas>
+<header class="wrap"><a href="./" aria-label="OFFSTEP accueil"><img src="./logo.png" alt="OFFSTEP" width="140" height="24"></a><a class="btn" href="./app.html#/compte">Se connecter</a></header>
+<main class="wrap">
+<div class="hero"><h1>Vendez des chaussures sans gérer de stock</h1><p>OFFSTEP détient le stock et fournit les revendeurs. Vous choisissez un modèle, nous vérifions votre demande, puis la paire part.</p><div class="row"><a class="btn main" href="./inscription.html">Demander un compte revendeur</a><a class="btn" href="./app.html#/catalogue">Voir le catalogue</a></div></div>
+<section><h2>Comment passe une commande</h2><ol><li class="glass rv"><h3>Vous choisissez</h3><p>Le modèle, la couleur, la pointure souhaitée et la quantité.</p></li><li class="glass rv"><h3>OFFSTEP vérifie</h3><p>La demande est contrôlée avant toute confirmation. Si une alternative est proposée, c’est à vous de l’accepter.</p></li><li class="glass rv"><h3>La commande part</h3><p>Selon le mode de remise que vous avez choisi.</p></li></ol></section>
+<section><h2>Trois façons de remettre la paire</h2><div class="grid"><article class="glass card rv"><h3>Livraison OFFSTEP</h3><p>Nous livrons directement votre client.</p></article><article class="glass card rv"><h3>Retrait chez OFFSTEP</h3><p>Vous ou votre représentant récupérez la commande.</p></article><article class="glass card rv"><h3>Votre livreur</h3><p>Vous organisez la livraison avec la personne de votre choix.</p></article></div></section>
+<section><h2>Qui encaisse le client ?</h2><div class="grid"><article class="glass card rv"><h3>Vous avez déjà encaissé</h3><p>Vous réglez à OFFSTEP le montant dû pour la commande.</p></article><article class="glass card rv"><h3>Paiement à la livraison</h3><p>Le livreur encaisse, puis les fonds sont reversés selon le décompte OFFSTEP.</p></article></div></section>
+<section><h2>Questions fréquentes</h2><details class="glass rv"><summary>Qui peut commander ?</summary><p>Les revendeurs disposant d’un compte.</p></details><details class="glass rv"><summary>Puis-je voir le stock ?</summary><p>Non. Indiquez la pointure voulue, OFFSTEP vérifie votre demande.</p></details><details class="glass rv"><summary>Ma demande est-elle confirmée tout de suite ?</summary><p>Elle n’est confirmée qu’après vérification par OFFSTEP.</p></details></section>
+<section><div class="glass end rv"><h2>Prêt à revendre ?</h2><div class="row"><a class="btn main" href="./inscription.html">Demander un compte revendeur</a></div></div></section>
+</main><footer>OFFSTEP, espace revendeurs</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(() => {
-  const show = (message) => {
-    const view = document.getElementById('view');
-    if (!view || !view.querySelector('.loading')) return;
-    view.replaceChildren();
-    const box = document.createElement('div');
-    box.style.cssText = 'margin:24px;padding:20px;border:1px solid #e3b6b6;border-radius:16px;background:#fff;color:#222;font:14px/1.5 system-ui';
-    const title = document.createElement('strong');
-    title.textContent = 'Le catalogue ne démarre pas.';
-    const detail = document.createElement('p');
-    detail.textContent = String(message || 'Erreur de chargement des fichiers de l’application.');
-    const retry = document.createElement('button');
-    retry.textContent = 'Réessayer';
-    retry.style.cssText = 'padding:11px 16px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:600';
-    retry.addEventListener('click', () => location.reload());
-    box.append(title, detail, retry);
-    view.append(box);
-  };
-  window.addEventListener('error', (event) => show(event.message || 'Un fichier JavaScript n’a pas pu être chargé.'));
-  window.addEventListener('unhandledrejection', (event) => show(event.reason && event.reason.message || 'Échec du chargement du catalogue.'));
-  setTimeout(() => show('Le démarrage dépasse 12 secondes. Vérifie ta connexion puis réessaie.'), 12000);
-})();
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if('IntersectionObserver'in window){document.documentElement.classList.add('js');const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});document.querySelectorAll('.rv').forEach(el=>io.observe(el))}
+if(!calm&&matchMedia('(hover:hover)').matches)document.querySelectorAll('.card').forEach(c=>{c.onpointermove=e=>{const r=c.getBoundingClientRect();c.style.transform=`rotateY(${((e.clientX-r.left)/r.width-.5)*10}deg) rotateX(${(.5-(e.clientY-r.top)/r.height)*10}deg)`};c.onpointerleave=()=>c.style.transform=''});
+try{if(window.THREE){const cv=document.getElementById('scene'),rd=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,100);cam.position.z=14;sc.add(new THREE.AmbientLight(0x8899bb,.8));const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(4,6,8);sc.add(sun);const all=new THREE.Group();sc.add(all);const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.5});const boxes=[[2.6,3.2,0,0xf4f6fa],[-3,5,-4,0x7086a8],[4,-.5,-3,0x252a3a],[-3.5,-3,-5,0x7fe3e0],[2,-5,-2,0x7086a8]].map(([x,y,z,c],i)=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(2.6,1.1,1.6),mat(c)));const lid=new THREE.Mesh(new THREE.BoxGeometry(2.75,.32,1.75),mat(c));lid.position.y=.66;g.add(lid);g.position.set(x,y,z);g.rotation.set(.35,i*1.3-.5,(i%2?-1:1)*.18);g.userData={y,i};all.add(g);return g});let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});const size=()=>{rd.setPixelRatio(Math.min(devicePixelRatio,2));rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();all.scale.setScalar(Math.min(1,cam.aspect*.9+.2))};const draw=(t=0)=>{const s=scrollY/innerHeight;boxes.forEach(b=>{const {y,i}=b.userData;b.position.y=y+Math.sin(t/900+i*2)*.25;b.rotation.y=i*1.3-.5+(calm?0:t/6000)+s*.6});all.position.y=s*.7;all.rotation.set(my*.15,mx*.25,0);rd.render(sc,cam)};addEventListener('resize',()=>{size();draw()});size();if(calm)draw();else rd.setAnimationLoop(draw)}}catch(e){}
 </script>
-<script type="module" src="./main.js?v=20261230b"></script>
-</body>
-</html>
+</body></html>
