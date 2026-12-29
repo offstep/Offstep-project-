@@ -9,20 +9,20 @@
 - [ ] Faire valider la spécification fonctionnelle complète.
 
 ## Phase 1 — Audit ciblé de l'existant
-- [ ] Vérifier les routes catalogue, produit, panier, checkout et compte.
-- [ ] Cartographier les données réellement renvoyées par les RPC catalogue et commande.
-- [ ] Repérer les composants UI qui révèlent stock, pointures ou quantités.
+- [x] Vérifier les routes catalogue, produit, panier, checkout et compte.
+- [x] Cartographier les données réellement renvoyées par les RPC catalogue et commande.
+- [x] Repérer les composants UI qui révèlent stock, pointures ou quantités.
 - [ ] Vérifier les tests et workflows disponibles.
 
 ## Phase 2 — Frontend catalogue
-- [ ] Refaire l'accueil en vitrine professionnelle revendeur.
-- [ ] Refaire les cartes produit : photo, nom, prix, couleurs.
-- [ ] Refaire la fiche produit : galerie, couleur, pointure souhaitée, quantité.
-- [ ] Retirer filtres, compteurs et libellés de disponibilité.
-- [ ] Vérifier l'absence de données de stock dans le DOM et les réponses destinées au revendeur.
+- [x] Refaire l'accueil en vitrine professionnelle revendeur.
+- [x] Refaire les cartes produit : photo, nom, prix, couleurs.
+- [x] Refaire la fiche produit : galerie, couleur, pointure souhaitée, quantité.
+- [x] Retirer filtres, compteurs et libellés de disponibilité.
+- [x] Le contrat RPC ne renvoie plus tailles, variantes, quantités ni état de stock ; tests automatisés ajoutés.
 
 ## Phase 3 — Panier et checkout
-- [ ] Définir le flux client final et les trois modes de remise.
+- [ ] Définir le flux client final et les trois modes de remise. (spécifié, implémentation à venir)
 - [ ] Définir les formulaires conditionnels par mode.
 - [ ] Distinguer encaissement client final, règlement OFFSTEP et reversement revendeur.
 - [ ] Relier le frontend à un résultat de vérification serveur sans fuite de stock.
