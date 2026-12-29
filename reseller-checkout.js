@@ -1,5 +1,11 @@
 import { S, sb, routes, handlers, persist, go, render, toast } from './core.js?v=20261221h';
 import { esc, fcfa } from './lib.js?v=20261221h';
+import { startSession } from './auth.js?v=20261221h';
+
+async function requireReseller() {
+  const ok = await startSession();
+  return ok ? null : (document.getElementById('view')?.innerHTML || '<section class="availability-cart-page">Connexion requise.</section>');
+}
 
 const modes = [
   ['offstep', 'Livraison OFFSTEP', 'OFFSTEP livre directement le client final.'],
@@ -28,6 +34,7 @@ function shell(step, title, body) {
 }
 
 routes.livraison = async () => {
+  const gate = await requireReseller(); if (gate) return gate;
   if (!S.cart.items.length) return shell(1, 'Ta sélection est vide', '<a class="availability-cart-cta" href="#/catalogue">Explorer le catalogue</a>');
   const c = S.checkout;
   if (!['offstep','pickup','reseller'].includes(c.reseller_delivery)) c.reseller_delivery = 'offstep';
@@ -62,6 +69,7 @@ handlers.resellerContinue = () => {
   persist(); go('/paiement');
 };
 routes.paiement = async () => {
+  const gate = await requireReseller(); if (gate) return gate;
   if (!S.cart.items.length) return shell(2,'Ta sélection est vide','<a class="availability-cart-cta" href="#/catalogue">Explorer le catalogue</a>');
   const c=S.checkout;
   const delivery=modes.find(x=>x[0]===c.reseller_delivery);
