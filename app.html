@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f3ef">
+<meta name="description" content="OFFSTEP : catalogue professionnel et dropshipping pour revendeurs.">
+<title>OFFSTEP — Espace revendeurs</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./style.css?v=20261221h">
+<link rel="stylesheet" href="./availability.css?v=20261229a">
+<link rel="stylesheet" href="./theme.css?v=20261230b">
+</head>
+<body>
+<div class="app">
+  <header class="hdr">
+    <a class="logo" href="#/accueil" aria-label="OFFSTEP, accueil"><img src="./logo.png" alt="OFFSTEP" width="153" height="26"></a>
+    <div class="hdr-r">
+      <span class="availability-header-note">ESPACE REVENDEURS · CATALOGUE PRO</span>
+      <a class="availability-account-link" href="#/compte">Compte</a>
+      <a class="availability-cart-link" href="#/panier" aria-label="Ouvrir le panier">Panier <span id="cartCount" hidden>0</span></a>
+      <a class="ib" href="#/catalogue" aria-label="Revenir au catalogue"><span class="i3w" data-i3="search"></span></a>
+    </div>
+  </header>
+  <main id="view"><div class="loading mono">Chargement du catalogue…</div></main>
+</div>
+<nav id="nav" class="nav glass" hidden></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./fx.js?v=20261221h"></script>
+<script>
+(() => {
+  const show = (message) => {
+    const view = document.getElementById('view');
+    if (!view || !view.querySelector('.loading')) return;
+    view.replaceChildren();
+    const box = document.createElement('div');
+    box.style.cssText = 'margin:24px;padding:20px;border:1px solid #e3b6b6;border-radius:16px;background:#fff;color:#222;font:14px/1.5 system-ui';
+    const title = document.createElement('strong');
+    title.textContent = 'Le catalogue ne démarre pas.';
+    const detail = document.createElement('p');
+    detail.textContent = String(message || 'Erreur de chargement des fichiers de l’application.');
+    const retry = document.createElement('button');
+    retry.textContent = 'Réessayer';
+    retry.style.cssText = 'padding:11px 16px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:600';
+    retry.addEventListener('click', () => location.reload());
+    box.append(title, detail, retry);
+    view.append(box);
+  };
+  window.addEventListener('error', (event) => show(event.message || 'Un fichier JavaScript n’a pas pu être chargé.'));
+  window.addEventListener('unhandledrejection', (event) => show(event.reason && event.reason.message || 'Échec du chargement du catalogue.'));
+  setTimeout(() => show('Le démarrage dépasse 12 secondes. Vérifie ta connexion puis réessaie.'), 12000);
+})();
+</script>
+<script type="module" src="./main.js?v=20261230b"></script>
+</body>
+</html>
