@@ -3,6 +3,7 @@ import './availability.js?v=20261229a';
 import './auth.js?v=20261221h';
 import './checkout.js?v=20261221h';
 import './customer-app.js?v=20261229a';
+import './reseller-checkout.js?v=20261229a';
 import './icons3d.js?v=20261221h';
 
 // Le catalogue revendeur ne reçoit plus de données de stock : aucun rafraîchissement d'inventaire côté navigateur.
