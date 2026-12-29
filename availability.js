@@ -178,7 +178,12 @@ routes.produit = async (id) => {
   </section>`;
 };
 handlers.publicPhoto = async (el) => { S.publicPhotoIndex = Number(el.dataset.v) || 0; await render(true); };
-handlers.publicSelectColor = async (el) => { S.publicSelection.color = el.dataset.v || ''; await render(true); };
+handlers.publicSelectColor = async (el) => {
+  S.publicSelection.color = el.dataset.v || '';
+  const index = photosFor(S.publicSelection.modelId).findIndex((p) => clean(p.color) === clean(S.publicSelection.color));
+  if (index >= 0) S.publicPhotoIndex = index;
+  await render(true);
+};
 handlers.publicSizeChange = (el) => { S.publicSelection.size = Number(el.value) || 40; };
 handlers.publicQtyChange = (el) => { S.publicSelection.qty = Math.min(99, Math.max(1, Number(el.value) || 1)); };
 handlers.addPublicCart = () => {
