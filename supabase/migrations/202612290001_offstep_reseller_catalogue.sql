@@ -53,5 +53,6 @@ $function$;
 COMMENT ON FUNCTION public.offstep_public_catalogue() IS
   'OFFSTEP reseller catalogue. Exposes published product data, price, color labels and photos only; never exposes variant IDs, sizes, quantities, stock totals or stock state.';
 
-REVOKE ALL ON FUNCTION public.offstep_public_catalogue() FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.offstep_public_catalogue() TO anon;
+REVOKE ALL ON FUNCTION public.offstep_public_catalogue() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.offstep_public_catalogue() FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.offstep_public_catalogue() TO anon, authenticated;
