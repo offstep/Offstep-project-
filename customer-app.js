@@ -137,7 +137,18 @@ handlers.startCustomerCheckout = () => { S.checkout.token = null; go('/livraison
 for (const name of ['livraison', 'paiement', 'confirmation']) {
   const original = routes[name];
   if (!original) continue;
-  routes[name] = async (...args) => protectedPage(() => original(...args));
+  routes[name] = async (...args) => {
+    if (S.cart.items.some((item) => !item.variantId)) {
+      return `<section class="availability-cart-page">
+        <a class="availability-back" href="#/panier">← Retour à ma sélection</a>
+        <div class="availability-eyebrow">OFFSTEP · COMMANDE REVENDEUR</div>
+        <h1 style="font-size:clamp(32px,6vw,48px);letter-spacing:-.05em">Finalisation en préparation</h1>
+        <p style="color:var(--off-muted);line-height:1.6">Le nouveau parcours de commande vérifie les demandes auprès du système OFFSTEP sans exposer le stock interne. Il sera activé lorsque les règles de substitution et les options de livraison seront raccordées.</p>
+        <a class="availability-cart-cta" href="#/catalogue">Retourner au catalogue</a>
+      </section>`;
+    }
+    return protectedPage(() => original(...args));
+  };
 }
 
 routes.commandes = () => protectedPage(async () => {
