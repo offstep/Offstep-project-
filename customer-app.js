@@ -1,6 +1,6 @@
 import { sb, S, routes, handlers, persist, go, render, toast, view } from './core.js?v=20261221h';
 import { esc, fcfa, label, fmtDate, cartTotals } from './lib.js?v=20261221h';
-import { showLogin, startSession } from './auth.js?v=20261221h';
+import { showLogin, startSession } from './auth.js?v=20261231c';
 import { orderBundle, momoPanel } from './checkout.js?v=20261221h';
 
 const catalog = () => S.publicCatalogue || { models: [], photos: [] };
@@ -28,12 +28,16 @@ function photoHtml(modelId) {
 function cartTotalsNow() { return cartTotals(S.cart, S.settings, 0); }
 
 async function ensureCustomer() {
-  const { data } = await sb.auth.getSession();
+  const { data, error } = await sb.auth.getSession();
+  if (error) throw error;
   if (!data.session) {
+    S.session = null;
+    S.profile = null;
     localStorage.setItem('offstep.afterAuth', location.hash || '#/panier');
     showLogin();
     return 'login';
   }
+  S.session = data.session;
   if (!S.profile) {
     const ok = await startSession();
     if (!ok) return 'blocked';
@@ -210,15 +214,48 @@ handlers.cancelCustomerOrder = (el) => {
 };
 
 routes.compte = () => protectedPage(async () => {
-  const p = S.profile;
+  const p = S.profile || {};
+  const item = (href, title, subtitle = '') => `<a href="${href}" class="availability-account-row" style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 0;border-top:1px solid var(--off-line);color:var(--off-ink);text-decoration:none"><span><strong style="display:block;font-size:15px">${title}</strong>${subtitle ? `<small style="display:block;margin-top:4px;color:var(--off-muted)">${subtitle}</small>` : ''}</span><span aria-hidden="true" style="font-size:22px;color:var(--off-muted)">→</span></a>`;
   return `<section class="availability-cart-page">
-    <div class="availability-eyebrow">ESPACE CLIENT OFFSTEP</div><h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Mon compte</h1>
+    <div class="availability-eyebrow">ESPACE REVENDEUR OFFSTEP</div>
+    <h1 style="font-size:clamp(34px,6vw,56px);letter-spacing:-.05em">Mon compte</h1>
     <div class="availability-cart-summary" style="margin-top:18px">
-      <strong style="font-size:20px">${esc(p.name || '')}</strong>
-      <p style="color:var(--off-muted);line-height:1.6">${esc(p.email || '')}<br>${esc(p.phone || '')}</p>
-      <a class="availability-cart-cta" href="#/profil">Modifier mes informations</a>
-      <a class="availability-cart-cta" href="#/commandes" style="background:#fff;color:var(--off-ink);border:1px solid var(--off-line)">Mes commandes</a>
-      <button class="availability-cart-cta" data-act="logout" style="background:#fff;color:var(--off-red);border:1px solid var(--off-line)">Se déconnecter</button>
+      <strong style="font-size:20px">${esc(p.name || [p.first_name,p.last_name].filter(Boolean).join(' ') || 'Compte revendeur')}</strong>
+      <p style="color:var(--off-muted);line-height:1.6;margin-bottom:8px">${esc(p.email || '')}${p.phone ? `<br>${esc(p.phone)}` : ''}</p>
+      ${item('#/profil','Mes informations','Consulter et modifier mes coordonnées')}
+      ${item('#/commandes','Mes commandes','Suivre vos commandes')}
+      ${item('#/lieux-remise','Lieux de remise','Consulter les informations de retrait')}
+      ${item('#/notifications','Notifications','Vos alertes et mises à jour')}
+      ${item('#/aide','Aide','Contacter l’équipe OFFSTEP')}
+      ${S.session ? '<button class="availability-cart-cta" data-act="logout" style="margin-top:16px;background:#fff;color:var(--off-red);border:1px solid var(--off-line)">Se déconnecter</button>' : ''}
+    </div>
+  </section>`;
+});
+
+routes['lieux-remise'] = () => protectedPage(async () => {
+  const { data, error } = await sb.from('public_settings').select('value').eq('key','pickup_location').maybeSingle();
+  if (error) throw error;
+  const place = data?.value;
+  const configured = typeof place === 'string' ? place.trim() : (place && typeof place === 'object' ? [place.name,place.address,place.hours].filter(Boolean).join(' · ') : '');
+  return `<section class="availability-cart-page">
+    <a class="availability-back" href="#/compte">← Mon compte</a>
+    <div class="availability-eyebrow">RETRAIT OFFSTEP</div><h1 style="font-size:clamp(32px,6vw,48px);letter-spacing:-.05em">Lieux de remise</h1>
+    <div class="availability-cart-summary" style="margin-top:18px">
+      ${configured ? `<strong>Point de retrait OFFSTEP</strong><p style="line-height:1.6;color:var(--off-muted);margin-top:8px">${esc(configured)}</p>` : '<strong>Aucun lieu de remise renseigné</strong><p style="line-height:1.6;color:var(--off-muted);margin-top:8px">Le point de retrait unique OFFSTEP n’a pas encore d’adresse ni d’horaires publiés dans les paramètres. Nous ne voulons pas afficher une adresse approximative.</p>'}
+    </div>
+  </section>`;
+});
+
+routes.aide = () => protectedPage(async () => {
+  const { data, error } = await sb.from('staff_contacts').select('id,name,phone').eq('active',true).order('name');
+  if (error) throw error;
+  const contacts = (data || []).filter(x => x.name && x.phone);
+  return `<section class="availability-cart-page">
+    <a class="availability-back" href="#/compte">← Mon compte</a>
+    <div class="availability-eyebrow">ASSISTANCE OFFSTEP</div><h1 style="font-size:clamp(32px,6vw,48px);letter-spacing:-.05em">Aide</h1>
+    <p style="color:var(--off-muted);line-height:1.6">Pour une question sur votre compte ou une commande, contactez l’équipe OFFSTEP.</p>
+    <div style="display:grid;gap:10px;margin-top:18px">
+      ${contacts.map(x => { const digits = String(x.phone).replace(/\\D/g,''); return `<div class="availability-cart-summary"><strong>${esc(x.name)}</strong><p style="margin:6px 0 12px;color:var(--off-muted)">${esc(x.phone)}</p><a class="availability-cart-cta" href="https://wa.me/${digits}" target="_blank" rel="noopener">Contacter sur WhatsApp</a></div>`; }).join('') || '<div class="availability-empty">Aucun contact d’assistance n’est actuellement publié.</div>'}
     </div>
   </section>`;
 });
