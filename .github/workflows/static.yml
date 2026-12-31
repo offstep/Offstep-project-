@@ -1,28 +1,21 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Build the GitHub Pages site, including the uploaded front ZIP.
 name: Deploy static content to Pages
 
 on:
-  # Runs on pushes targeting the default branch
   push:
     branches: ["main"]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
-# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
   group: "pages"
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
     environment:
       name: github-pages
@@ -31,13 +24,75 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload artifact
+
+      - name: Prepare site and extract uploaded ZIP
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          root = Path.cwd()
+          output = root / "dist"
+          archive = root / "offstep-site.zip"
+
+          if output.exists():
+              shutil.rmtree(output)
+          output.mkdir()
+
+          # Start with the current repository so files not present in the ZIP
+          # (for example backend-independent assets) remain available.
+          excluded = {".git", ".github", "dist"}
+          for item in root.iterdir():
+              if item.name in excluded or item == archive:
+                  continue
+              target = output / item.name
+              if item.is_dir():
+                  shutil.copytree(item, target)
+              elif item.is_file():
+                  shutil.copy2(item, target)
+
+          if not archive.is_file():
+              raise SystemExit("Required archive offstep-site.zip was not found.")
+
+          with ZipFile(archive) as zf:
+              names = [n for n in zf.namelist() if n and not n.endswith("/")]
+              if not names:
+                  raise SystemExit("offstep-site.zip is empty.")
+
+              # If every file is inside one common wrapper folder, remove it.
+              parts = [Path(n).parts for n in names]
+              common = parts[0][0] if all(len(p) > 1 and p[0] == parts[0][0] for p in parts) else None
+
+              for info in zf.infolist():
+                  if info.is_dir():
+                      continue
+                  raw = Path(info.filename)
+                  if raw.is_absolute() or ".." in raw.parts:
+                      raise SystemExit(f"Unsafe ZIP path rejected: {info.filename}")
+                  relative = Path(*raw.parts[1:]) if common else raw
+                  if not relative.parts:
+                      continue
+                  destination = output / relative
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info) as source, destination.open("wb") as target:
+                      shutil.copyfileobj(source, target)
+
+          if not (output / "index.html").exists() and not (output / "app.html").exists():
+              raise SystemExit("ZIP extraction completed, but no index.html or app.html was found in the published site.")
+
+          print("Prepared GitHub Pages artifact at dist/. ZIP contents were extracted and overlaid.")
+          PY
+
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: '.'
+          path: ./dist
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
