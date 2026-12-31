@@ -119,5 +119,6 @@ export async function startSession() {
 
 function notice(title, text, extra = '') {
   document.getElementById('nav').hidden = true;
-  view().innerHTML = `<div class="pad"><h1 class="h1" style="margin-top:20px">${esc(title)}</h1><div class="glass" style="padding:18px;margin-top:18px;line-height:1.5">${text}</div>${extra}<button class="btn2" style="margin-top:16px" data-act="logout">Se déconnecter</button></div>`;
+  const logout = S.session ? '<button class="btn2" style="margin-top:16px" data-act="logout">Se déconnecter</button>' : '';
+  view().innerHTML = `<div class="pad"><h1 class="h1" style="margin-top:20px">${esc(title)}</h1><div class="glass" style="padding:18px;margin-top:18px;line-height:1.5">${text}</div>${extra}${logout}</div>`;
 }
