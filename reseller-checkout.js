@@ -1,5 +1,5 @@
-import { S, sb, routes, handlers, persist, go, render, toast } from './core.js?v=20261221h';
-import { esc, fcfa } from './lib.js?v=20261221h';
+import { S, sb, routes, handlers, persist, go, render, toast, once, resetOrder } from './core.js?v=20261221h';
+import { esc, fcfa, uuid } from './lib.js?v=20261221h';
 import { startSession } from './auth.js?v=20261221h';
 
 async function requireReseller() {
@@ -41,11 +41,22 @@ routes.livraison = async () => {
   const c = S.checkout;
   if (!['offstep','pickup','reseller'].includes(c.reseller_delivery)) c.reseller_delivery = 'offstep';
   if (!['collected','cod'].includes(c.collection_mode)) c.collection_mode = 'collected';
+  if (c.reseller_delivery !== 'offstep' && c.collection_mode === 'cod') c.collection_mode = 'collected';
+  let couriers = [];
+  if (c.reseller_delivery === 'offstep') {
+    const result = await sb.from('couriers').select('id,name').eq('active', true).order('name');
+    if (result.error) throw result.error;
+    couriers = result.data || [];
+    if (!c.courier_id && couriers.length === 1) c.courier_id = couriers[0].id;
+  }
   return shell(1, 'Comment la commande sera-t-elle remise ?', `
     <p class="availability-checkout-intro">Choisis qui remettra les chaussures au client final.</p>
     <div class="availability-choice-list">${modes.map(([k,t,d]) => choice('reseller_delivery',k,c.reseller_delivery===k,t,d)).join('')}</div>
+    ${c.reseller_delivery==='offstep' ? `<div class="availability-checkout-section"><h2>Livreur OFFSTEP</h2>
+      <div class="availability-choice-list">${couriers.map(k => choice('courier_id',String(k.id),Number(c.courier_id)===Number(k.id),esc(k.name),'Livraison organisée par OFFSTEP')).join('') || '<p class="availability-checkout-note">Aucun livreur OFFSTEP actif. Contacte OFFSTEP avant de valider.</p>'}</div>
+    </div>` : ''}
     <div class="availability-checkout-section"><h2>Qui encaisse le client final ?</h2>
-      <div class="availability-choice-list">${payments.map(([k,t,d]) => choice('collection_mode',k,c.collection_mode===k,t,d)).join('')}</div>
+      <div class="availability-choice-list">${payments.filter(([k]) => k !== 'cod' || c.reseller_delivery === 'offstep').map(([k,t,d]) => choice('collection_mode',k,c.collection_mode===k,t,d)).join('')}</div>
     </div>
     <div class="availability-checkout-section"><h2>Coordonnées de la livraison</h2>
       ${field('final_customer_name','Nom du client final','Nom et prénom')}
@@ -67,7 +78,9 @@ handlers.resellerChoice = (el) => {
 handlers.resellerContinue = () => {
   const c=S.checkout;
   if (!String(c.final_customer_phone||'').trim() || !String(c.final_customer_area||'').trim()) throw new Error('Renseigne le téléphone et la zone du client final.');
-  if (c.reseller_delivery==='reseller' && !String(c.reseller_courier_phone||'').trim()) throw new Error('Renseigne le téléphone de ton livreur.');
+  if (!String(c.final_customer_name||'').trim()) throw new Error('Renseigne le nom du client final.');
+  if (c.reseller_delivery==='offstep' && !c.courier_id) throw new Error('Sélectionne un livreur OFFSTEP.');
+  if (c.reseller_delivery==='reseller' && (!String(c.reseller_courier_name||'').trim() || !String(c.reseller_courier_phone||'').trim())) throw new Error('Renseigne le nom et le téléphone de ton livreur.');
   persist(); go('/paiement');
 };
 routes.paiement = async () => {
@@ -89,6 +102,39 @@ routes.paiement = async () => {
       <div class="availability-checkout-total"><span>Sous-total catalogue indicatif</span><b>${subtotal?fcfa(subtotal):'À confirmer'}</b></div>
     </div>
     <p class="availability-checkout-note">Cette demande doit encore être contrôlée par le serveur : disponibilité, substitutions autorisées, prix définitif, frais éventuels et modalités de reversement. Le stock ne sera jamais affiché au revendeur.</p>
-    <button class="availability-cart-cta" disabled aria-disabled="true">Envoi sécurisé bientôt disponible</button>
+    <button class="availability-cart-cta" data-act="submitResellerOrder">Envoyer la demande à OFFSTEP</button>
     <a class="availability-back" href="#/livraison">Modifier les informations</a>`);
 };
+
+
+handlers.submitResellerOrder = () => once('reseller-order', async () => {
+  const gate = await requireReseller();
+  if (gate) throw new Error('Connexion revendeur requise.');
+  const c = S.checkout;
+  if (!S.cart.items.length) throw new Error('Ton panier est vide.');
+  if (!c.token) c.token = uuid();
+  const payload = {
+    token: c.token,
+    reseller_delivery: c.reseller_delivery,
+    collection_mode: c.collection_mode,
+    courier_id: c.reseller_delivery === 'offstep' ? c.courier_id : null,
+    final_customer_name: c.final_customer_name,
+    final_customer_phone: c.final_customer_phone,
+    final_customer_area: c.final_customer_area,
+    final_customer_address: c.final_customer_address || null,
+    delivery_note: c.delivery_note || null,
+    reseller_courier_name: c.reseller_courier_name || null,
+    reseller_courier_phone: c.reseller_courier_phone || null,
+    items: S.cart.items.map(item => ({
+      model_id: item.modelId,
+      color: item.color,
+      requested_size: item.requestedSize || item.size,
+      qty: item.qty
+    }))
+  };
+  const { data, error } = await sb.rpc('place_reseller_order_once', { p: payload });
+  if (error) throw error;
+  resetOrder();
+  toast('Demande enregistrée : ' + (data.number || 'commande'));
+  go('/confirmation/' + data.id);
+});
