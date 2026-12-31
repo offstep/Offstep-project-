@@ -16,5 +16,7 @@ jobs:
         run: |
           node --input-type=module --check < availability.js
           node --input-type=module --check < customer-app.js
+          node --input-type=module --check < reseller-checkout.js
+          node --input-type=module --check < main.js
       - name: Test reseller catalogue privacy contract
         run: node --test tests/offstep-reseller-catalogue.test.mjs
