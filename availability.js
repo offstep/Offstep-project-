@@ -131,10 +131,10 @@ routes.produit = async (id) => {
   }
   const colors = model.colors || [];
   if (!S.publicSelection || String(S.publicSelection.modelId) !== String(model.id)) {
-    S.publicSelection = { modelId: model.id, color: colors[0] || '', size: 40, qty: 1 };
+    S.publicSelection = { modelId: model.id, color: colors[0] || 'À confirmer', size: 40, qty: 1 };
   }
   const selection = S.publicSelection;
-  if (selection.color && !colors.includes(selection.color)) selection.color = colors[0] || '';
+  if (!selection.color || (colors.length && !colors.includes(selection.color))) selection.color = colors[0] || 'À confirmer';
   const activePhoto = Math.min(Number(S.publicPhotoIndex) || 0, Math.max(0, photos.length - 1));
   const mainPhoto = photos[activePhoto] || photoFor(model.id, selection.color);
   const colorPhotos = colors.map((color) => {
@@ -193,7 +193,7 @@ handlers.addPublicCart = () => {
   const item = {
     modelId: model.id,
     name: model.name,
-    color: selection.color || null,
+    color: selection.color || 'À confirmer',
     requestedSize: Number(selection.size) || 40,
     size: Number(selection.size) || 40,
     qty: Math.min(99, Math.max(1, Number(selection.qty) || 1)),
