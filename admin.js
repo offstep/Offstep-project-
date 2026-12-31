@@ -1,5 +1,5 @@
 import { sb, S, render, NAVCONF, view } from './core.js';
-import { showLogin } from './auth.js';
+import { showLogin } from './auth.js?v=20261231b';
 import { esc, friendlyError } from './lib.js';
 import './admin-screens.js?v=20261231b';
 
