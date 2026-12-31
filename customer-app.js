@@ -255,7 +255,7 @@ routes.aide = () => protectedPage(async () => {
     <div class="availability-eyebrow">ASSISTANCE OFFSTEP</div><h1 style="font-size:clamp(32px,6vw,48px);letter-spacing:-.05em">Aide</h1>
     <p style="color:var(--off-muted);line-height:1.6">Pour une question sur votre compte ou une commande, contactez l’équipe OFFSTEP.</p>
     <div style="display:grid;gap:10px;margin-top:18px">
-      ${contacts.map(x => { const digits = String(x.phone).replace(/\\D/g,''); return `<div class="availability-cart-summary"><strong>${esc(x.name)}</strong><p style="margin:6px 0 12px;color:var(--off-muted)">${esc(x.phone)}</p><a class="availability-cart-cta" href="https://wa.me/${digits}" target="_blank" rel="noopener">Contacter sur WhatsApp</a></div>`; }).join('') || '<div class="availability-empty">Aucun contact d’assistance n’est actuellement publié.</div>'}
+      ${contacts.map(x => { const digits = String(x.phone).replace(/\D/g,''); return `<div class="availability-cart-summary"><strong>${esc(x.name)}</strong><p style="margin:6px 0 12px;color:var(--off-muted)">${esc(x.phone)}</p><a class="availability-cart-cta" href="https://wa.me/${digits}" target="_blank" rel="noopener">Contacter sur WhatsApp</a></div>`; }).join('') || '<div class="availability-empty">Aucun contact d’assistance n’est actuellement publié.</div>'}
     </div>
   </section>`;
 });
