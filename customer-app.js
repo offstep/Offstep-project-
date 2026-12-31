@@ -224,7 +224,6 @@ routes.compte = () => protectedPage(async () => {
       <p style="color:var(--off-muted);line-height:1.6;margin-bottom:8px">${esc(p.email || '')}${p.phone ? `<br>${esc(p.phone)}` : ''}</p>
       ${item('#/profil','Mes informations','Consulter et modifier mes coordonnées')}
       ${item('#/commandes','Mes commandes','Suivre vos commandes')}
-      ${item('#/lieux-remise','Lieux de remise','Consulter les informations de retrait')}
       ${item('#/notifications','Notifications','Vos alertes et mises à jour')}
       ${item('#/aide','Aide','Contacter l’équipe OFFSTEP')}
       ${S.session ? '<button class="availability-cart-cta" data-act="logout" style="margin-top:16px;background:#fff;color:var(--off-red);border:1px solid var(--off-line)">Se déconnecter</button>' : ''}
@@ -232,19 +231,6 @@ routes.compte = () => protectedPage(async () => {
   </section>`;
 });
 
-routes['lieux-remise'] = () => protectedPage(async () => {
-  const { data, error } = await sb.from('public_settings').select('value').eq('key','pickup_location').maybeSingle();
-  if (error) throw error;
-  const place = data?.value;
-  const configured = typeof place === 'string' ? place.trim() : (place && typeof place === 'object' ? [place.name,place.address,place.hours].filter(Boolean).join(' · ') : '');
-  return `<section class="availability-cart-page">
-    <a class="availability-back" href="#/compte">← Mon compte</a>
-    <div class="availability-eyebrow">RETRAIT OFFSTEP</div><h1 style="font-size:clamp(32px,6vw,48px);letter-spacing:-.05em">Lieux de remise</h1>
-    <div class="availability-cart-summary" style="margin-top:18px">
-      ${configured ? `<strong>Point de retrait OFFSTEP</strong><p style="line-height:1.6;color:var(--off-muted);margin-top:8px">${esc(configured)}</p>` : '<strong>Aucun lieu de remise renseigné</strong><p style="line-height:1.6;color:var(--off-muted);margin-top:8px">Le point de retrait unique OFFSTEP n’a pas encore d’adresse ni d’horaires publiés dans les paramètres. Nous ne voulons pas afficher une adresse approximative.</p>'}
-    </div>
-  </section>`;
-});
 
 routes.aide = () => protectedPage(async () => {
   const { data, error } = await sb.from('staff_contacts').select('id,name,phone').eq('active',true).order('name');
