@@ -88,6 +88,17 @@ jobs:
           print("Prepared GitHub Pages artifact at dist/. ZIP contents were extracted and overlaid.")
           PY
 
+      - name: Route legacy manager entry to protected administration
+        shell: bash
+        run: |
+          cat > dist/gerante.html <<'HTML'
+          <!doctype html>
+          <html lang="fr">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=./admin.html"><title>OFFSTEP — Administration</title></head>
+          <body><p>Ouverture de l’administration sécurisée… <a href="./admin.html">Continuer</a></p><script>location.replace('./admin.html');</script></body>
+          </html>
+          HTML
+
       - name: Inspect and preserve the original source ZIP
         shell: bash
         run: |
