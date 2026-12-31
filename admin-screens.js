@@ -511,7 +511,7 @@ routes.import = async () => {
     <div class="mono">Mode</div>
     <div class="chips"><button class="chip" aria-pressed="${S.imp.mode === 'add'}" data-act="impMode" data-v="add">Ajouter au stock</button><button class="chip" aria-pressed="${S.imp.mode === 'set'}" data-act="impMode" data-v="set">Remplacer le stock</button></div>
     <label class="mono" for="imp">Votre liste</label>
-    <textarea class="inp" id="imp" style="height:220px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:13px" placeholder="Modèle A | 10000 | Sneakers&#10;Noir : 40 41 42x2&#10;Jaune : 39 40&#10;&#10;Modèle B | 8000&#10;Marron : 42x3 43" data-input-act="impInput">${esc(S.imp.text)}</textarea>
+    <textarea class="inp" id="imp" style="height:220px;padding:14px 16px;font-family:'JetBrains Mono',monospace;font-size:13px" placeholder="Saisissez votre liste de stock ici…" data-input-act="impInput">${esc(S.imp.text)}</textarea>
     <div style="font-size:12px;color:#667085;margin-top:8px;line-height:1.5">Une ligne par modèle (nom | prix | marque facultative), puis une ligne par couleur avec ses pointures. « 42x2 » = 2 paires en 42. Sans « x », c’est 1 paire. Pour fixer une teinte : « Jaune #F2C200 : 39 40 ». Les modèles créés sont <b>masqués</b> jusqu’à ce que vous les publiiez.</div>
     <div id="impPreview">${prev}</div></div>
     <div class="bar" style="bottom:90px"><button class="btn" id="impGo" data-act="impCreate" ${S.imp.ok ? '' : 'disabled'}>Créer le stock</button></div>`;
