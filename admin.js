@@ -1,7 +1,7 @@
 import { sb, S, render, NAVCONF, view } from './core.js';
 import { showLogin } from './auth.js';
 import { esc, friendlyError } from './lib.js';
-import './admin-screens.js?v=20261221c';
+import './admin-screens.js?v=20261231a';
 
 const ic = (p) => p;
 NAVCONF.items = [
