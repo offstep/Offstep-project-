@@ -371,7 +371,7 @@ handlers.saveModel = () => once('save', async () => {
   if (Boolean(colorsRaw.length) !== Boolean(sizesRaw.length)) throw new Error('Renseigne les couleurs et les pointures ensemble.');
   const colors = [...new Map(colorsRaw.map((x) => [x.toLocaleLowerCase('fr'), x])).values()];
   if (colors.some((x) => x.length > 60)) throw new Error('Une couleur dépasse 60 caractères.');
-  if (sizesRaw.some((x) => !/^\\d+$/.test(x) || Number(x) < 20 || Number(x) > 60)) throw new Error('Chaque pointure doit être un entier compris entre 20 et 60.');
+  if (sizesRaw.some((x) => !/^\d+$/.test(x) || Number(x) < 20 || Number(x) > 60)) throw new Error('Chaque pointure doit être un entier compris entre 20 et 60.');
   const sizes = [...new Set(sizesRaw.map(Number))];
   if (colors.length && sizes.length) must(await sb.rpc('create_variants_for_model', { p_model: id, p_colors: colors, p_sizes: sizes }));
   await autoClassifyQuiet({ ids: [id] }); // marque et catégorie déduites du nom, si elles manquent
