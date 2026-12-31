@@ -2,7 +2,7 @@
 import { S, routes, handlers, view, render, NAVCONF, sb } from './core.js';
 import { ensureCatalogue } from './shop.js';
 import { esc } from './lib.js';
-import { renderBlock, makeCtx, FALLBACK, skeleton } from './home-blocks.js';
+import { renderBlock, makeCtx, skeleton } from './home-blocks.js';
 import './home-anim.js';
 
 // L'accueil devient la page d'arrivée et entre dans la barre ; le panier est passé dans l'en-tête
@@ -28,8 +28,7 @@ routes.accueil = async () => {
   S.homeSeen = true;
   const ctx = makeCtx({ models: c.models, photos: c.photos });
   let html = blocks.filter((b) => inWindow(b)).map((b) => renderBlock(b, ctx)).join('');
-  if (!html.trim()) html = FALLBACK.map((b) => renderBlock(b, ctx)).join('');
-  return `<div class="pad home">${html || '<div class="glass" style="padding:18px">Le catalogue arrive bientôt.</div>'}</div>`;
+  return `<div class="pad home">${html || '<div class="glass" style="padding:18px">Aucun contenu n’est actuellement publié sur l’accueil.</div>'}</div>`;
 };
 handlers.homeRetry = () => render(true);
 
