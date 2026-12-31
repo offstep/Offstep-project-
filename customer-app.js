@@ -112,7 +112,7 @@ routes.panier = async () => {
     <div class="availability-cart-summary">
       <div style="display:flex;justify-content:space-between;gap:10px"><span>Sous-total indicatif</span><b>${subtotal > 0 ? fcfa(subtotal) : 'À confirmer'}</b></div>
       <small style="display:block;margin-top:10px;color:var(--off-muted)">La disponibilité et les éventuelles substitutions sont vérifiées en privé par OFFSTEP. Aucune information de stock n'est communiquée dans cet espace.</small>
-      <button class="availability-cart-cta" disabled aria-disabled="true">Finalisation de commande en cours d'intégration</button>
+      <button class="availability-cart-cta" data-act="startCustomerCheckout">Continuer vers la commande</button>
     </div>
   </section>`;
 };
