@@ -222,7 +222,7 @@ routes.stocks = async () => {
       <div><b style="font-size:15px">${allVariants.length} variante(s)</b><div class="t2">${esc(storeLabel)}</div></div>
       <span class="mono">${groups.length} modèle(s)</span>
     </div>
-    ${groups.map(({m,rows}) => `
+    ${vs.length ? (groups.length ? groups.map(({m,rows}) => `
       <section class="glass" style="padding:14px;margin-top:12px">
         <div class="row" style="align-items:center;margin-bottom:10px">
           <div style="min-width:0"><b style="font-size:16px">${esc(m.name)}</b><div class="t2">${rows.length} variante(s) affichée(s)</div></div>
@@ -251,7 +251,15 @@ routes.stocks = async () => {
             </div>`;
           }).join('')}
         </div>
-      </section>`).join('') || '<div class="glass" style="padding:18px;margin-top:14px">Aucun résultat. Modifiez votre recherche ou vos filtres.</div>'}
+      </section>`).join('') : '<div class="glass" style="padding:18px;margin-top:14px">Aucun résultat. Modifie ta recherche ou tes filtres.</div>') : `
+      <div class="glass" style="padding:18px;margin-top:14px">
+        <b>Aucune variante configurée</b>
+        <p style="font-size:13px;color:#667085;line-height:1.5">Les modèles existent, mais leurs couleurs et pointures ne sont pas encore définies. Les quantités resteront à zéro jusqu’à la saisie du stock réel.</p>
+        <div class="stack" style="margin-top:12px;gap:8px">
+          <a class="btn" href="#/produits">Configurer les modèles et variantes</a>
+          <a class="btn2" href="#/import">Importer une liste de stock réelle</a>
+        </div>
+      </div>`}
     <div style="font-size:12px;color:#667085;margin-top:14px;line-height:1.5">Toutes les quantités sont gérées dans un inventaire unique. L’option de substitution autorise l’utilisation d’une pointure voisine (±1) lorsqu’une taille manque.</div>
   </div>`;
 };
