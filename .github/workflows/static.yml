@@ -88,6 +88,28 @@ jobs:
           print("Prepared GitHub Pages artifact at dist/. ZIP contents were extracted and overlaid.")
           PY
 
+      - name: Inspect and preserve the original source ZIP
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          archive = Path("offstep-site.zip")
+          with ZipFile(archive) as zf:
+              files = [i for i in zf.infolist() if not i.is_dir()]
+              print(f"SOURCE_ZIP_FILE_COUNT={len(files)}")
+              for info in files:
+                  print(f"ZIP_ENTRY {info.file_size} bytes | {info.filename}")
+          PY
+
+      - name: Upload original source ZIP for audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: offstep-source-zip
+          path: offstep-site.zip
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
