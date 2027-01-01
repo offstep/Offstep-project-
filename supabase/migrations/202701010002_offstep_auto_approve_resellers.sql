@@ -35,6 +35,9 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.handle_new_offstep_user() FROM PUBLIC, anon, authenticated;
 
+-- Disable the former manual reseller-access request endpoint.
+REVOKE ALL ON FUNCTION public.request_signup(text, text, text) FROM PUBLIC, anon, authenticated;
+
 DROP TRIGGER IF EXISTS on_auth_user_created_offstep ON auth.users;
 CREATE TRIGGER on_auth_user_created_offstep
 AFTER INSERT ON auth.users
