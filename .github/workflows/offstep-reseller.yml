@@ -1,7 +1,7 @@
 name: OFFSTEP reseller storefront checks
 on:
   push:
-    branches: [main, "spec/001-offstep-revendeur-dropshipping"]
+    branches: [main, "spec/001-offstep-revendeur-dropshipping", "fix/reseller-unpaid-products-balance"]
   pull_request:
     branches: [main]
 jobs:
@@ -18,8 +18,12 @@ jobs:
           node --input-type=module --check < customer-app.js
           node --input-type=module --check < reseller-checkout.js
           node --input-type=module --check < admin-screens.js
+          node --input-type=module --check < admin-unpaid-products.js
+          node --input-type=module --check < unpaid-products.js
           node --input-type=module --check < admin.js
           node --input-type=module --check < auth.js
           node --input-type=module --check < main.js
       - name: Test reseller catalogue privacy contract
         run: node --test tests/offstep-reseller-catalogue.test.mjs
+      - name: Test unpaid product balance rules
+        run: node --test tests/unpaid-products.test.mjs
