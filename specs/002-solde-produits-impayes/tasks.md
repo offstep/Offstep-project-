@@ -13,13 +13,14 @@
 - [ ] Identifier l'écran exact où le chiffre 22 000 F apparaît et vérifier le bundle/cache servi.
 
 ## Phase 2 — Implémentation
-- [ ] Implémenter le calcul des produits impayés depuis les commandes et paiements confirmés.
-- [ ] Exclure commandes annulées/refusées et abonnements.
+- [x] Implémenter le calcul des produits impayés depuis les commandes et leur état de paiement.
+- [x] Exclure commandes annulées/refusées, commandes payées/remboursées/annulées et abonnements.
 - [ ] Ajouter un détail des commandes composant le solde.
-- [ ] Corriger les libellés et liens du tableau de bord sans casser les reversements livreurs.
+- [x] Corriger les libellés et liens du tableau de bord sans casser les reversements livreurs.
 
 ## Phase 3 — Validation
-- [ ] Tests de calcul et de non-régression.
+- [x] Ajouter des tests de calcul couvrant produits, frais de service, paiements et annulations.
+- [ ] Exécuter et valider les tests CI.
 - [ ] Vérifier les permissions Supabase.
 - [ ] Vérifier les états chargement, erreur et vide.
 - [ ] Contrôler l'interface en ligne et après actualisation du service worker.
