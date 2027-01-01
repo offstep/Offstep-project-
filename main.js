@@ -10,7 +10,7 @@ import './notifications.js?v=20261231c';
 
 // Le catalogue revendeur ne reçoit plus de données de stock : aucun rafraîchissement d'inventaire côté navigateur.
 (async function boot() {
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20261229a').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=20270101a').catch(() => {});
   const afterAuth = localStorage.getItem('offstep.afterAuth');
   if (afterAuth) { localStorage.removeItem('offstep.afterAuth'); location.hash = afterAuth; }
   await render();
