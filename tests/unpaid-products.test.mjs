@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { unpaidProductAmount, unpaidProductsTotal } from '../unpaid-products.js';
+const source = await (await import('node:fs/promises')).readFile(new URL('../unpaid-products.js', import.meta.url), 'utf8');
+const { unpaidProductAmount, unpaidProductsTotal } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 
 test('sums product lines only, excluding service fees', () => {
   assert.equal(unpaidProductAmount({
