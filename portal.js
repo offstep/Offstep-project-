@@ -2,7 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.121.0';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id), app=$('app');
-const st={session:null,profile:null,models:[],photos:[],cart:[],orders:[],selected:null,couriers:[]};
+const st={session:null,profile:null,models:[],photos:[],cart:loadCart(),orders:[],selected:null,couriers:[]};
 const sizes=[36,37,38,39,40,41,42,43,44,45];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Number(v||0).toLocaleString('fr-FR')+' FCFA';
