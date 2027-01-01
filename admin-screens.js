@@ -12,6 +12,7 @@ import { splitSection, setSplitVars } from './admin-split.js';
 import './admin-vitrine.js';
 import './notifications.js';
 import { orderVisuals } from './admin-order-visuals.js';
+import { loadUnpaidProductsTotal } from './admin-unpaid-products.js';
 import { shrinkBoth as shrink } from './img-shrink.js';
 
 const must = (r) => { if (r.error) throw r.error; return r.data; };
@@ -30,22 +31,22 @@ const names = async (ids) => {
 // ───────── Accueil
 routes.accueil = async () => {
   const day = new Date(); day.setHours(0, 0, 0, 0);
-  const [pay, rev, prep, today, col] = await Promise.all([
+  const [pay, rev, prep, today, unpaidProducts] = await Promise.all([
     count('payments', (q) => q.eq('status', 'a_verifier')),
     count('orders', (q) => q.eq('needs_review', true).neq('status', 'annulee')),
     count('orders', (q) => q.eq('delivery_status', 'a_preparer').not('status', 'in', '(annulee,refusee)')),
     count('orders', (q) => q.gte('created_at', day.toISOString())),
-    sb.from('courier_collections').select('amount_collected,amount_remitted').not('amount_collected', 'is', null),
+    loadUnpaidProductsTotal(),
   ]);
   S.badgePay = pay;
-  const due = (col.data || []).reduce((t, c) => t + (c.amount_collected - c.amount_remitted), 0);
+
   return `<div class="pad">${title('Tableau<br>de bord', 'Mis à jour en direct')}
-    <div class="grid2" style="margin-top:18px">${kpi('Paiements à vérifier', pay, 'Captures en attente', '#/paiements')}${kpi('Commandes du jour', today, 'Stock unique OFFSTEP', '#/commandes')}${kpi('À préparer', prep, 'Prêtes à sortir', '#/commandes')}${kpi('Reversements', fcfa(due), 'Dus par les livreurs', '#/reversements')}</div>
+    <div class="grid2" style="margin-top:18px">${kpi('Paiements à vérifier', pay, 'Captures en attente', '#/paiements')}${kpi('Commandes du jour', today, 'Stock unique OFFSTEP', '#/commandes')}${kpi('À préparer', prep, 'Prêtes à sortir', '#/commandes')}${kpi('Produits impayés', fcfa(unpaidProducts), 'À régler à OFFSTEP', '#/produitsimpayes')}</div>
     <div class="sec">À traiter</div>
     <div class="glass" style="padding:0 18px">
       <a class="row" style="min-height:64px" href="#/paiements"><span><span class="t1">Paiements à vérifier</span><span class="t2">Captures Mobile Money</span></span><span class="tag dark">${pay}</span></a>
       <a class="row" style="min-height:64px;border-top:1px solid rgba(10,12,20,.07)" href="#/commandes" data-act="filterReview"><span><span class="t1">Commandes à vérifier</span><span class="t2">Vente passée avec un stock insuffisant</span></span><span class="tag dark">${rev}</span></a>
-      <a class="row" style="min-height:64px;border-top:1px solid rgba(10,12,20,.07)" href="#/reversements"><span><span class="t1">Reversements en attente</span><span class="t2">Sommes encaissées par les livreurs</span></span><span class="tag dark">${fcfa(due)}</span></a></div></div>`;
+      <a class="row" style="min-height:64px;border-top:1px solid rgba(10,12,20,.07)" href="#/produitsimpayes"><span><span class="t1">Produits impayés</span><span class="t2">Montant des produits restant à régler à OFFSTEP</span></span><span class="tag dark">${fcfa(unpaidProducts)}</span></a></div></div>`;
 };
 handlers.filterReview = () => { S.af = 'review'; };
 
