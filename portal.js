@@ -86,8 +86,8 @@ async function checkout(){
  const setMode=(next)=>{mode=next;$('mode').value=next;app.querySelectorAll('[data-mode]').forEach(b=>{let active=b.dataset.mode===mode;b.classList.toggle('is-selected',active);b.setAttribute('aria-pressed',String(active))});$('courier-wrap').classList.toggle('hidden',mode!=='offstep');$('own').classList.toggle('hidden',mode!=='reseller');};
  const showStage=(n)=>{stageOne.classList.toggle('hidden',n!==1);stageTwo.classList.toggle('hidden',n!==2);$('progress-one').classList.toggle('is-active',n===1);$('progress-one').classList.toggle('is-done',n===2);$('progress-two').classList.toggle('is-active',n===2);};
  app.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
- $('next-step').onclick=()=>{if(mode==='offstep'&&!$('courier').value){toast('Sélectionne un livreur OFFSTEP.');return}showStage(2);window.scrollTo({top:0,behavior:'smooth'})};
- $('back-step').onclick=()=>{showStage(1);window.scrollTo({top:0,behavior:'smooth'})};
+ $('next-step').onclick=()=>{if(mode==='offstep'&&!$('courier').value){toast('Sélectionne un livreur OFFSTEP.');return}showStage(2);window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+ $('back-step').onclick=()=>{showStage(1);window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
  $('submit').onclick=submitOrder;
  setMode(mode);
 }
