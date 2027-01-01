@@ -1,5 +1,6 @@
 import { render } from './core.js?v=20261221h';
 import './availability.js?v=20261230b';
+import './home.js?v=20270101a';
 import './auth.js?v=20261231c';
 import './checkout.js?v=20261221h';
 import './customer-app.js?v=20261231c';
