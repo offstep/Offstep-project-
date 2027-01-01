@@ -26,7 +26,8 @@ BEGIN
     SET auth_user_id = CASE
       WHEN public.profiles.auth_user_id IS NULL THEN EXCLUDED.auth_user_id
       ELSE public.profiles.auth_user_id
-    END;
+    END
+    WHERE public.profiles.role = 'revendeur'::public.app_role;
 
   RETURN NEW;
 END;
