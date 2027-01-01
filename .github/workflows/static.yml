@@ -82,6 +82,9 @@ jobs:
                   with zf.open(info) as source, destination.open("wb") as target:
                       shutil.copyfileobj(source, target)
 
+          # Keep the repository-managed backend-connected portal as the production entrypoint.
+          shutil.copy2(root / "index.html", output / "index.html")
+
           if not (output / "index.html").exists() and not (output / "app.html").exists():
               raise SystemExit("ZIP extraction completed, but no index.html or app.html was found in the published site.")
 
