@@ -5,7 +5,6 @@ NAVCONF.group.couleurs = 'plus';
 NAVCONF.group.vitrine = 'plus';
 NAVCONF.group.categories = 'plus';
 NAVCONF.group.inscriptions = 'plus';
-import './admin-inscriptions.js';
 import './icons3d.js';
 import { autoClassifyQuiet } from './admin-categories.js';
 import { splitSection, setSplitVars } from './admin-split.js';
@@ -27,6 +26,45 @@ const names = async (ids) => {
   const { data } = await sb.from('profiles').select('id,name,phone').in('id', ids);
   return Object.fromEntries((data || []).map((p) => [p.id, p]));
 };
+
+
+// ───────── Comptes revendeurs : inscription automatique, blocage manuel
+routes.revendeurs = async () => {
+  const rows = must(await sb.from('profiles')
+    .select('id,name,first_name,last_name,email,phone,active,created_at')
+    .eq('role', 'revendeur')
+    .order('created_at', { ascending: false })
+    .limit(500));
+  const activeCount = rows.filter((p) => p.active).length;
+  const card = (p) => {
+    const name = p.name || [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Revendeur';
+    return `<div class="glass" style="padding:15px 16px;margin-top:10px">
+      <div class="row" style="gap:10px;align-items:flex-start">
+        <span style="min-width:0;flex:1"><b style="font-size:16px">${esc(name)}</b>
+          <span class="mono" style="display:block;margin-top:5px;overflow-wrap:anywhere">${esc(p.email || 'E-mail non renseigné')}</span>
+          ${p.phone ? `<span class="mono" style="display:block;margin-top:3px">${esc(p.phone)}</span>` : ''}
+          <span class="mono" style="display:block;margin-top:5px">Inscrit le ${esc(fmtDate(p.created_at))}</span>
+        </span>
+        <span class="tag ${p.active ? 'dark' : ''}">${p.active ? 'Actif' : 'Bloqué'}</span>
+      </div>
+      <button class="chip" style="margin-top:12px" data-act="resellerToggle" data-id="${esc(p.id)}" data-active="${p.active}">
+        ${p.active ? 'Bloquer ce compte' : 'Réactiver ce compte'}
+      </button>
+    </div>`;
+  };
+  return `<div class="pad">${back('plus')}${title('Comptes<br>revendeurs', `${activeCount} actif(s) · ${rows.length - activeCount} bloqué(s)`)}
+    <div class="glass" style="padding:14px 16px;margin-top:14px;font-size:13px;line-height:1.5;color:#4A5160">
+      Toute nouvelle inscription est automatiquement approuvée comme compte revendeur. Depuis cet écran, vous pouvez suspendre ou rétablir l’accès à tout moment.
+    </div>
+    ${rows.map(card).join('') || '<div class="glass" style="padding:18px;margin-top:12px">Aucun compte revendeur pour le moment.</div>'}
+  </div>`;
+};
+handlers.resellerToggle = (el) => once('reseller', async () => {
+  const active = el.dataset.active !== 'true';
+  must(await sb.rpc('admin_set_reseller_active', { p_profile_id: el.dataset.id, p_active: active }));
+  toast(active ? 'Compte revendeur réactivé' : 'Compte revendeur bloqué');
+  render(true);
+});
 
 // ───────── Accueil
 routes.accueil = async () => {
@@ -488,7 +526,7 @@ routes.reversements = async () => {
 // ───────── Plus
 routes.plus = async () => `<div class="pad">${title('Plus', 'Gestion de la plateforme')}
   <div class="glass" style="padding:0 18px;margin-top:16px">
-    ${[['produits', 'Produits et variantes', 'Modèles, couleurs, pointures, photos'], ['livreurs', 'Livreurs', 'Ajouter et gérer les livreurs'], ['reversements', 'Reversements', 'Sommes encaissées par les livreurs'], ['couleurs', 'Couleurs', 'Teintes des pastilles'], ['vitrine', 'Vitrine', 'Accueil du catalogue OFFSTEP'], ['categories', 'Catégories', 'Marques et catégories, classées automatiquement'], ['inscriptions', 'Inscriptions', 'Demandes de compte']].map(([k, t, d], i) => `<a class="row" style="min-height:72px;${i ? 'border-top:1px solid rgba(10,12,20,.07)' : ''}" href="#/${k}"><span><span class="t1">${t}</span><span class="t2">${d}</span></span><span>›</span></a>`).join('')}
+    ${[['produits', 'Produits et variantes', 'Modèles, couleurs, pointures, photos'], ['livreurs', 'Livreurs', 'Ajouter et gérer les livreurs'], ['reversements', 'Reversements', 'Sommes encaissées par les livreurs'], ['couleurs', 'Couleurs', 'Teintes des pastilles'], ['vitrine', 'Vitrine', 'Accueil du catalogue OFFSTEP'], ['categories', 'Catégories', 'Marques et catégories, classées automatiquement'], ['revendeurs', 'Comptes revendeurs', 'Consulter, bloquer ou réactiver les comptes']].map(([k, t, d], i) => `<a class="row" style="min-height:72px;${i ? 'border-top:1px solid rgba(10,12,20,.07)' : ''}" href="#/${k}"><span><span class="t1">${t}</span><span class="t2">${d}</span></span><span>›</span></a>`).join('')}
     ${[['Zones et frais de livraison', 'Quartiers et tarifs'], ['Utilisateurs et horaires', 'Administrateurs et équipe'], ['Réglages', 'Prix et priorité de substitution']].map(([t, d]) => `<div class="row" style="min-height:72px;border-top:1px solid rgba(10,12,20,.07);opacity:.5"><span><span class="t1">${t}</span><span class="t2">${d} · bientôt</span></span></div>`).join('')}</div>
   <button class="btn2" style="margin-top:22px" data-act="logout">Se déconnecter</button></div>`;
 

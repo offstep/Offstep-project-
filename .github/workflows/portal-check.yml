@@ -6,6 +6,8 @@ on:
     paths:
       - "portal.js"
       - "portal.css"
+      - "admin-screens.js"
+      - "supabase/migrations/**"
       - "index.html"
       - ".github/workflows/portal-check.yml"
 
@@ -20,6 +22,12 @@ jobs:
         uses: actions/checkout@v4
       - name: Check JavaScript syntax
         run: node --check portal.js
+      - name: Check admin JavaScript syntax
+        run: node --check admin-screens.js
+      - name: Verify reseller auto-approval migration
+        run: |
+          grep -q "CREATE TRIGGER on_auth_user_created_offstep" supabase/migrations/202701010002_offstep_auto_approve_resellers.sql
+          grep -q "admin_set_reseller_active" supabase/migrations/202701010002_offstep_auto_approve_resellers.sql
       - name: Verify production entrypoint wiring
         run: |
           grep -q 'portal.js' index.html
